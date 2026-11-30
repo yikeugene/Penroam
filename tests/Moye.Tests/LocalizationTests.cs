@@ -7,6 +7,7 @@ using System.Resources;
 using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -20,37 +21,54 @@ using Moye.Controls;
 using Moye.Models;
 using Moye.Services;
 using Moye.ViewModels;
+using Xunit.Abstractions;
 using L = Moye.Localization.LocalizationService;
 
 namespace Moye.Tests;
 
 [Collection("Page spread shell")]
-public sealed class LocalizationTests(PageSpreadTestApplication application)
+public sealed class LocalizationTests(PageSpreadTestApplication application, ITestOutputHelper output)
 {
     [Fact]
     public void CompiledEnglishAndTraditionalChineseResourcesHaveMatchingKeysAndArguments()
     {
-        var resources = new ResourceManager("Moye.Localization.Strings", typeof(L).Assembly);
-        try
+        var english = ReadResources(CultureInfo.InvariantCulture);
+        var chinese = ReadResources(CultureInfo.GetCultureInfo("zh-TW"));
+        Assert.NotEmpty(english);
+        Assert.Equal(english.Keys.Order(), chinese.Keys.Order());
+        foreach (var prefix in new[] { "Core.", "Shell.", "Controls.", "Messages.", "Features." })
+            Assert.Contains(english.Keys, key => key.StartsWith(prefix, StringComparison.Ordinal));
+        foreach (var (key, text) in english)
         {
-            Dictionary<string, string> ReadResources(CultureInfo culture) =>
-                Assert.IsAssignableFrom<ResourceSet>(resources.GetResourceSet(culture, true, false))
-                    .Cast<DictionaryEntry>().ToDictionary(entry => (string)entry.Key, entry => Assert.IsType<string>(entry.Value));
-            var english = ReadResources(CultureInfo.InvariantCulture);
-            var chinese = ReadResources(CultureInfo.GetCultureInfo("zh-TW"));
-            Assert.NotEmpty(english);
-            Assert.Equal(english.Keys.Order(), chinese.Keys.Order());
-            foreach (var prefix in new[] { "Core.", "Shell.", "Controls.", "Messages.", "Features." })
-                Assert.Contains(english.Keys, key => key.StartsWith(prefix, StringComparison.Ordinal));
-            foreach (var (key, text) in english)
-            {
-                Assert.False(string.IsNullOrWhiteSpace(text), key);
-                Assert.False(string.IsNullOrWhiteSpace(chinese[key]), key);
-                Assert.True(ArgumentIndexes(text).SequenceEqual(ArgumentIndexes(chinese[key])), $"Placeholder mismatch: {key}");
-            }
-            Assert.NotEqual(english["Core.CommandNewNotebook"], chinese["Core.CommandNewNotebook"]);
+            Assert.False(string.IsNullOrWhiteSpace(text), key);
+            Assert.False(string.IsNullOrWhiteSpace(chinese[key]), key);
+            Assert.True(ArgumentFormats(text).SequenceEqual(ArgumentFormats(chinese[key])), $"Placeholder mismatch: {key}");
         }
-        finally { resources.ReleaseAllResources(); }
+        Assert.NotEqual(english["Core.CommandNewNotebook"], chinese["Core.CommandNewNotebook"]);
+    }
+
+    [Fact]
+    public void ControlKeysReferencedByApplicationCodeAndMarkupExistInTheCatalog()
+    {
+        var source = new DirectoryInfo(PageSpreadTestApplication.FindApplicationSourceDirectory());
+        var files = source.EnumerateFiles().Concat(source.EnumerateDirectories()
+            .Where(directory => directory.Name is not ("bin" or "obj"))
+            .SelectMany(directory => directory.EnumerateFiles("*", SearchOption.AllDirectories)));
+        var references = new HashSet<string>(StringComparer.Ordinal);
+        var catalog = ReadResources(CultureInfo.InvariantCulture);
+        foreach (var file in files.Where(file => file.Extension is ".cs" or ".xaml"))
+        {
+            var pattern = file.Extension == ".cs" ? "\"(Controls\\.[\\w.-]+)\"" : @"\{loc:Loc\s+(Controls\.[\w.-]+)\s*\}";
+            foreach (Match match in Regex.Matches(File.ReadAllText(file.FullName), pattern))
+            {
+                var key = match.Groups[1].Value;
+                Assert.True(catalog.ContainsKey(key), $"Missing {key} referenced by {file.Name}");
+                references.Add(key);
+            }
+        }
+        Assert.NotEmpty(references);
+        foreach (var key in catalog.Keys.Where(key => key.StartsWith("Controls.", StringComparison.Ordinal)).Except(references).Order())
+            output.WriteLine($"No literal reference found for {key}");
     }
 
     [Theory]
@@ -238,19 +256,31 @@ public sealed class LocalizationTests(PageSpreadTestApplication application)
     private static string Expected(string key, string language, params object?[] args) =>
         string.Format(CultureInfo.CurrentCulture, L.GetText(key, language), args);
 
-    private static int[] ArgumentIndexes(string template)
+    private static Dictionary<string, string> ReadResources(CultureInfo culture)
+    {
+        var resources = new ResourceManager("Moye.Localization.Strings", typeof(L).Assembly);
+        try
+        {
+            return Assert.IsAssignableFrom<ResourceSet>(resources.GetResourceSet(culture, true, false))
+                .Cast<DictionaryEntry>().ToDictionary(entry => (string)entry.Key, entry => Assert.IsType<string>(entry.Value));
+        }
+        finally { resources.ReleaseAllResources(); }
+    }
+
+    private static (int Index, string? Format)[] ArgumentFormats(string template)
     {
         var format = CompositeFormat.Parse(template);
         var recorder = new ArgumentRecorder();
         _ = string.Format(recorder, format, Enumerable.Range(0, format.MinimumArgumentCount).Cast<object>().ToArray());
-        return recorder.Indexes.Order().ToArray();
+        return recorder.Arguments.OrderBy(argument => argument.Index)
+            .ThenBy(argument => argument.Format, StringComparer.Ordinal).ToArray();
     }
 
     private sealed class ArgumentRecorder : IFormatProvider, ICustomFormatter
     {
-        public HashSet<int> Indexes { get; } = [];
+        public List<(int Index, string? Format)> Arguments { get; } = [];
         public object? GetFormat(Type? type) => type == typeof(ICustomFormatter) ? this : null;
-        public string Format(string? format, object? arg, IFormatProvider? provider) { Indexes.Add((int)arg!); return ""; }
+        public string Format(string? format, object? arg, IFormatProvider? provider) { Arguments.Add(((int)arg!, format)); return ""; }
     }
 
     // The same hidden presentation-source pattern as PageSpreadInteractionTests;

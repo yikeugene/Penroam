@@ -728,22 +728,24 @@ public sealed class PageSpreadTestApplication : IDisposable
         _started.Dispose();
     }
 
-    private static ResourceDictionary ReadApplicationResources()
+    internal static string FindApplicationSourceDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            var path = Path.Combine(directory.FullName, "src", "Moye", "App.xaml");
-            if (File.Exists(path))
-            {
-                var app = XDocument.Load(path).Root!;
-                XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-                var resources = new XElement(wpf + "ResourceDictionary", app.Attributes().Where(attribute => attribute.IsNamespaceDeclaration),
-                    app.Element(wpf + "Application.Resources")!.Elements());
-                return (ResourceDictionary)XamlReader.Parse(resources.ToString());
-            }
+            var source = Path.Combine(directory.FullName, "src", "Moye");
+            if (File.Exists(Path.Combine(source, "App.xaml"))) return source;
             directory = directory.Parent;
         }
         throw new FileNotFoundException("Run the production-shell tests from the repository so src/Moye/App.xaml is available.");
+    }
+
+    private static ResourceDictionary ReadApplicationResources()
+    {
+        var app = XDocument.Load(Path.Combine(FindApplicationSourceDirectory(), "App.xaml")).Root!;
+        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        var resources = new XElement(wpf + "ResourceDictionary", app.Attributes().Where(attribute => attribute.IsNamespaceDeclaration),
+            app.Element(wpf + "Application.Resources")!.Elements());
+        return (ResourceDictionary)XamlReader.Parse(resources.ToString());
     }
 }

@@ -22,8 +22,7 @@ namespace Moye.UiPreview;
 
 internal static partial class Program
 {
-    // No Application.Run, Window.Show, input injection, UI Automation client,
-    // desktop capture, or user database is involved in this renderer.
+    // The default renderer does not open a window. Live checks require an explicit mode.
     [STAThread]
     private static int Main(string[] args)
     {
@@ -32,6 +31,8 @@ internal static partial class Program
             var repositoryRoot = Path.GetFullPath(args.FirstOrDefault() ?? Directory.GetCurrentDirectory());
             var output = Path.Combine(repositoryRoot, "artifacts");
             Directory.CreateDirectory(output);
+            if (args.Contains("--bilingual-desktop-check", StringComparer.Ordinal))
+                return BilingualDesktopCheck.Run(output);
             if (args.Contains("--office-import-smoke", StringComparer.Ordinal))
                 return OfficeImportSmoke.RunAsync(repositoryRoot).GetAwaiter().GetResult();
             if (args.Contains("--pdf-export-interactive", StringComparer.Ordinal))

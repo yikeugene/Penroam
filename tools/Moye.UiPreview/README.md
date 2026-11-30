@@ -8,7 +8,7 @@ Run from the repository root on Windows:
 
 This tool uses the existing .NET SDK and package cache in `.tools` to build a separate STA console renderer. It creates the real `MainWindow`, detaches its `Content`, and renders it with the application's `App.xaml` resources, an in-memory notebook fixture, and `PageEditor` through `Measure`, `Arrange`, and `RenderTargetBitmap`.
 
-The tool does not call `Window.Show` or `Application.Run`, send input, capture the desktop, use a UI Automation client, or read or write a user database. It checks that the content has no `PresentationSource` and the main window's native handle remains zero. All notebook pages, sections and note contents are synthetic test data.
+The default command renders offscreen. It checks that the content has no `PresentationSource` and the main window's native handle remains zero. All notebook pages, sections and note contents are synthetic test data.
 
 Startup is initialized through the real view model and must leave the library visible without opening a notebook. The renderer captures a four-notebook library with several categories and a long title, a first-run empty library, and a search with no results, then explicitly opens the fixture through `OpenAsync` to capture the editor at Fit Page and Fit Width. A library that exceeds the available height is also captured after scrolling to its last notebook. Separate detached previews show the reusable paper picker with Ruled selected and the real New Notebook dialog content. The dialog is constructed without an owner and never shown.
 
@@ -65,6 +65,16 @@ Selection is made through the real `HomeLanguageSelector` items and `HomeLanguag
 Structural checks use control names/automation IDs, while localized label assertions use resource keys. Existing button 44-DIP, bounds, scrolling, and overlap checks are retained; additional measurements require the language selector and notebook fields to be visible, keyboard tab stops, labeled, at least 44 DIP, and nonoverlapping. Notebook text, titles, category, search queries, and release-note data remain unchanged. The root layout language intentionally stays `en-US`; the interface locale is restored to English in `finally` before the existing English-only scenes run.
 
 This pass verifies detached layout, binding updates, and the language selection/save handler only. It does not validate live keyboard focus, native combo-box popups, clipboard, IME composition, pen pressure, touch, palm rejection, or desktop DPI behavior.
+
+## Bilingual desktop check
+
+After building the preview project, run this command from the repository root in an unlocked Windows desktop session.
+
+```powershell
+.\.tools\dotnet\dotnet.exe .\tools\Moye.UiPreview\bin\Release\net10.0-windows10.0.26100.0\Moye.UiPreview.dll . --bilingual-desktop-check
+```
+
+The check opens Penroam with a fresh library under `artifacts/bilingual-desktop/`. It switches the home screen to Traditional Chinese, checks keyboard focus on the language selector, enters a mixed English and Chinese title in the New Notebook dialog, and cancels. It then restarts Penroam with the same library to verify the saved language and switches back to English. Each run writes its screenshots and `checks.json` to its own directory. A failed check returns a nonzero exit code.
 
 ## Reading the layout results
 
