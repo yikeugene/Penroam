@@ -35,7 +35,6 @@ public partial class MainWindow
     private void UpdateLocalizedToolLabels()
     {
         var pixel = _eraserTool == InkTool.PointEraser;
-        L.Bind(EraserModeLabel, TextBlock.TextProperty, "Core.Eraser");
         foreach (var button in new[] { EraserButton, FocusEraserButton })
         {
             L.Bind(button, ToolTipProperty, pixel ? "Core.EraserPixelTooltip" : "Core.EraserStrokeTooltip");

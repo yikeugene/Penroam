@@ -5,6 +5,37 @@ namespace Moye.Tests;
 
 public sealed class AutosaveTimingTests
 {
+    [Fact]
+    public async Task EditorSaveAndDraftKeepTheScheduledInkAndMetadataAfterAnotherEdit()
+    {
+        using var directory = new StorageTestDirectory();
+        using var repository = new RecordingRepository();
+        var journal = new DraftRecoveryStore(directory.Root);
+        using var autosave = new AutosaveCoordinator(repository, timeProvider: new ManualTimeProvider())
+            { RecoveryJournal = journal };
+        var page = new NotePage { InkData = [1, 2], Texts = [new() { Text = "First" }],
+            StudyQuestions = [new() { Anchor = new() { X = 18 } }] };
+        var document = new NotebookDocument { Pages = [page, new() { InkData = [3, 4] }] };
+        var firstInk = page.InkData;
+        autosave.ScheduleEditorChange(document);
+        page.InkData = [5, 6];
+        page.Texts[0].Text = "Second";
+        page.StudyQuestions[0].Anchor!.X = 42;
+
+        await journal.DrainAsync();
+        var draft = Assert.Single(await journal.ReadAsync()).Draft.Document;
+        await autosave.FlushAsync();
+        var saved = Assert.Single(repository.Saved);
+        Assert.Same(firstInk, saved.Pages[0].InkData);
+        Assert.Same(document.Pages[1].InkData, saved.Pages[1].InkData);
+        foreach (var snapshot in new[] { draft, saved })
+        {
+            Assert.Equal(new byte[] { 1, 2 }, snapshot.Pages[0].InkData);
+            Assert.Equal("First", snapshot.Pages[0].Texts[0].Text);
+            Assert.Equal(18, snapshot.Pages[0].StudyQuestions[0].Anchor!.X);
+        }
+    }
+
     [Theory]
     [InlineData(-86400)]
     [InlineData(86400)]

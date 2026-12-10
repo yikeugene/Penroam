@@ -2962,6 +2962,12 @@ PDF 與筆記會保持原始大小。</value>
   <data name="Shell.Logo" xml:space="preserve">
     <value>Penroam 標誌</value>
   </data>
+  <data name="Shell.MainMenu" xml:space="preserve">
+    <value>選單</value>
+  </data>
+  <data name="Shell.MainMenuHint" xml:space="preserve">
+    <value>依分類瀏覽所有功能</value>
+  </data>
   <data name="Shell.ManagePagesMenu" xml:space="preserve">
     <value>管理頁面…</value>
   </data>
@@ -3114,6 +3120,9 @@ PDF 與筆記會保持原始大小。</value>
   </data>
   <data name="Shell.PageUnavailable" xml:space="preserve">
     <value>此頁面已無法使用。請重新搜尋以查看最新結果。</value>
+  </data>
+  <data name="Shell.PagesHeading" xml:space="preserve">
+    <value>頁面</value>
   </data>
   <data name="Shell.PagesTransferred" xml:space="preserve">
     <value>頁面已轉移。若兩本筆記本均未改動，可使用「頁面 → 復原上次頁面轉移」。</value>

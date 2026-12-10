@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     public MainViewModel ViewModel { get; }
     private readonly ErrorReporter _errors;
     private readonly Dictionary<Border, PageEditor> _editors = [];
+    private readonly ScaleTransform _editorScale;
     private readonly Dictionary<Border, CancellationTokenSource> _loading = [];
     private readonly Dictionary<int, TouchDevice> _touches = [];
     private readonly HashSet<int> _blockedTouches = [];
@@ -39,7 +40,7 @@ public partial class MainWindow : Window
     private WindowState _oldWindowState;
     private bool _sidebarBeforeFocus;
     private ScrollViewer? _scroll;
-    private long _ignoreTouchUntil;
+    private bool _fitWidthDeferred;
     private bool _zoomNavigationActive;
     private int _zoomNavigationRevision;
     private sealed record PageZoomAnchor(PageViewModel Page, Point PagePoint, Point ViewportPoint, bool RestoreHorizontal = true);
@@ -50,7 +51,9 @@ public partial class MainWindow : Window
         _errors = errors ?? new ErrorReporter(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Moye", "error.log"));
         _preferencesStore = preferencesStore ?? new WritingPreferencesStore();
         if (workspace is not null) L.SetLanguage(workspace.UiLanguage);
-        ViewModel = new(repository); InitializeComponent(); DataContext = ViewModel;
+        ViewModel = new(repository);
+        _editorScale = new ScaleTransform(ViewModel.Zoom, ViewModel.Zoom);
+        InitializeComponent(); DataContext = ViewModel;
         InitializePageLayout();
         InitializeInputStability();
         InitializeTouchNavigation();
@@ -65,10 +68,19 @@ public partial class MainWindow : Window
         Height = Math.Min(960, SystemParameters.WorkArea.Height - 24);
         SystemEvents.PowerModeChanged += PowerModeChanged;
         PageList.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(DocumentScrolled));
-        Viewport.SizeChanged += (_, _) => ScheduleFitWidth();
+        Viewport.SizeChanged += (_, e) => { if (e.WidthChanged) ScheduleFitWidth(); };
         ViewModel.DocumentReplaced += (_, _) => { ClearTouches(); ResetThumbnailWork(); _typingRequest++; _textPanelOverride = null; _scroll = null; SyncPageTemplate(); SelectLibraryCurrent(); UpdateTextToolbar(); };
-        ViewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.HasSaveError)) ApplyFocusChrome(); };
-        ViewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Zoom)) { foreach (var editor in _editors.Values) editor.LayoutTransform = new ScaleTransform(ViewModel.Zoom, ViewModel.Zoom); _pdfZoomTimer.Stop(); _pdfZoomTimer.Start(); } };
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.HasSaveError))
+                EditorFooter.Visibility = ChromeHidden && !ViewModel.HasSaveError ? Visibility.Collapsed : Visibility.Visible;
+            if (e.PropertyName == nameof(MainViewModel.SelectedPage)) ScheduleFitWidth();
+            if (e.PropertyName == nameof(MainViewModel.Zoom))
+            {
+                _editorScale.ScaleX = _editorScale.ScaleY = ViewModel.Zoom;
+                _pdfZoomTimer.Stop(); _pdfZoomTimer.Start();
+            }
+        };
         _pdfZoomTimer.Tick += async (_, _) => { if (DeferViewportBackgroundWork) return; _pdfZoomTimer.Stop(); await RefreshVisiblePdfsAsync(); };
         _thumbnailTimer.Tick += ProcessThumbnailWork;
     }
@@ -162,7 +174,7 @@ public partial class MainWindow : Window
 
     private void PowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
-        Dispatcher.InvokeAsync(() => { if (!_closing) { EndTemporaryPan(); ClearTouches(); CommitEditors(); ResetViewportInputStability(); } });
+        Dispatcher.InvokeAsync(() => { if (!_closing) { EndTemporaryPan(); ClearTouches(); CommitEditors(); ResetViewportInputStability(); _penInput.Reset(Environment.TickCount64); } });
     }
 
     private async void NewNoteClick(object sender, RoutedEventArgs e)
@@ -320,7 +332,7 @@ public partial class MainWindow : Window
         var editor = new PageEditor(item.Page, id => ViewModel.Repository.GetAssetAsync(id));
         editor.InkCanvas.HoldToStraightenEnabled = HoldToStraightenToggle.IsChecked == true;
         editor.InkCanvas.EditingModeInverted = _eraserTool == InkTool.StrokeEraser ? InkCanvasEditingMode.EraseByStroke : InkCanvasEditingMode.EraseByPoint;
-        editor.LayoutTransform = new ScaleTransform(ViewModel.Zoom, ViewModel.Zoom);
+        editor.LayoutTransform = _editorScale;
         editor.HorizontalAlignment = HorizontalAlignment.Left; editor.VerticalAlignment = VerticalAlignment.Top;
         ConfigureEditor(editor);
         editor.ContentChanged += EditorChanged;
@@ -360,13 +372,14 @@ public partial class MainWindow : Window
     private void EditorChanged(object? sender, EventArgs e)
     {
         if (sender is not PageEditor editor || ViewModel.Document?.Pages.Contains(editor.Page) != true) return;
+        _penInput.DeferAfterEdit(Environment.TickCount64);
         InvalidateThumbnail(editor); ViewModel.Changed(); QueueThumbnail(editor);
         if (ReferenceEquals(editor, CurrentEditor)) UpdateTextToolbar();
     }
     private void EditorPenContactChanged(object? sender, EventArgs e)
     {
-        if (sender is PageEditor { IsPenDown: true }) { _ignoreTouchUntil = Environment.TickCount64 + 200; ClearTouches(true); }
-        else { _ignoreTouchUntil = Environment.TickCount64 + 120; ScheduleFitWidth(); }
+        if (sender is PageEditor { IsPenDown: true }) ClearTouches(true);
+        else ResumeDeferredFitWidth();
     }
     private void EditorVisualChanged(object? sender, EventArgs e) { if (sender is PageEditor editor) { InvalidateThumbnail(editor); QueueThumbnail(editor); } }
     private void EditorAssetFailed(object? sender, string message) => ViewModel.SetStatus("Core.ImageLoadFailed", message);
@@ -392,7 +405,7 @@ public partial class MainWindow : Window
     private void UpdateThumbnail(PageEditor editor)
     {
         var item = ViewModel.Pages.FirstOrDefault(p => ReferenceEquals(p.Page, editor.Page));
-        if (item is not null && editor.IsLoaded && !editor.IsInputActive) item.Thumbnail = DecodeBitmap(editor.CreateThumbnail(180));
+        if (item is not null && editor.IsLoaded && !editor.IsInputActive) item.Thumbnail = editor.CreateThumbnailBitmap();
     }
     private async Task RefreshVisiblePdfsAsync()
     {
@@ -521,9 +534,10 @@ public partial class MainWindow : Window
             if (button.Tag is string tag && Enum.TryParse<InkTool>(tag, out var tool))
             {
                 bool selected = tool == _tool || tool == InkTool.PointEraser && _tool == InkTool.StrokeEraser;
-                button.Background = selected ? (Brush)FindResource("AccentSoft") : Brushes.Transparent;
-                button.Foreground = selected ? (Brush)FindResource("Accent") : (Brush)FindResource("Ink");
-                button.BorderBrush = selected ? (Brush)FindResource("Accent") : Brushes.Transparent;
+                // The active tool is a solid accent tile so it reads at a glance without labels.
+                button.Background = selected ? (Brush)FindResource("Accent") : Brushes.Transparent;
+                button.Foreground = selected ? Brushes.White : (Brush)FindResource("Ink");
+                button.BorderBrush = Brushes.Transparent;
                 button.BorderThickness = new Thickness(1);
             }
         }
@@ -541,7 +555,7 @@ public partial class MainWindow : Window
             bool selected = Enum.Parse<InkTool>((string)option.Tag) == _eraserTool;
             option.Background = selected ? (Brush)FindResource("AccentSoft") : Brushes.Transparent;
             option.Foreground = selected ? (Brush)FindResource("Accent") : (Brush)FindResource("Ink");
-            option.BorderBrush = selected ? (Brush)FindResource("Accent") : (Brush)FindResource("Border");
+            option.BorderBrush = selected ? (Brush)FindResource("Accent") : (Brush)FindResource("StrongStroke");
             option.BorderThickness = new Thickness(1);
         }
         UpdateLocalizedToolLabels();
@@ -615,7 +629,6 @@ public partial class MainWindow : Window
     {
         if (TemplatePicker is null) return;
         if (!PaperSettingsPopup.IsOpen) TemplatePicker.SelectedTemplate = ViewModel.SelectedPage?.Page.Template ?? PaperTemplate.Ruled;
-        ScheduleFitWidth();
     }
     private void ShowPaperPicker(bool addingPage)
     {
@@ -772,8 +785,8 @@ public partial class MainWindow : Window
         NotebooksPanel.Visibility = notebooks ? Visibility.Visible : Visibility.Collapsed;
         PagesTab.Background = notebooks ? Brushes.Transparent : Brushes.White;
         NotebooksTab.Background = notebooks ? Brushes.White : Brushes.Transparent;
-        PagesTab.Foreground = notebooks ? (Brush)FindResource("MutedInk") : (Brush)FindResource("Accent");
-        NotebooksTab.Foreground = notebooks ? (Brush)FindResource("Accent") : (Brush)FindResource("MutedInk");
+        PagesTab.Foreground = notebooks ? (Brush)FindResource("MutedInk") : (Brush)FindResource("Ink");
+        NotebooksTab.Foreground = notebooks ? (Brush)FindResource("Ink") : (Brush)FindResource("MutedInk");
         CloseSettingsPopups();
     }
     private void ToggleSidebarClick(object sender, RoutedEventArgs e) => ToggleSidebar();
@@ -793,9 +806,12 @@ public partial class MainWindow : Window
         _fitWidthActive = true;
         FitWidthButton.Foreground = (Brush)FindResource("Accent");
         var revision = _zoomNavigationRevision;
+        var contactRevision = _viewportContactRevision;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            if (!_fitWidthActive || ViewModel.IsLibraryVisible || AnyPenDown || revision != _zoomNavigationRevision || !ReferenceEquals(target, ViewModel.SelectedPage)) return;
+            if (!_fitWidthActive || ViewModel.IsLibraryVisible || !ReferenceEquals(target, ViewModel.SelectedPage)) return;
+            if (AnyPenDown || contactRevision != _viewportContactRevision) { ScheduleFitWidth(); return; }
+            if (revision != _zoomNavigationRevision) return;
             var scroll = GetScroll();
             if (scroll is not null)
             {
@@ -811,12 +827,22 @@ public partial class MainWindow : Window
     {
         if (!_fitWidthActive || _fitWidthPending) return;
         _fitWidthPending = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => { _fitWidthPending = false; if (_fitWidthActive && _touchNavigation.Count == 0 && !_touchNavigation.IsInertiaActive) FitWidth(); }));
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            _fitWidthPending = false;
+            if (!_fitWidthActive || _closing) return;
+            _fitWidthDeferred = AnyPenDown || _touchNavigation.Count > 0 || _touchNavigation.IsInertiaActive;
+            if (!_fitWidthDeferred) FitWidth();
+        }));
+    }
+    private void ResumeDeferredFitWidth()
+    {
+        if (_fitWidthDeferred) ScheduleFitWidth();
     }
     private void ClearFitWidth()
     {
-        _fitWidthActive = false;
-        FitWidthButton.Foreground = new SolidColorBrush(Color.FromRgb(104, 117, 138));
+        _fitWidthActive = _fitWidthDeferred = false;
+        FitWidthButton.Foreground = (Brush)FindResource("MutedInk");
     }
     private void FitPageClick(object sender, RoutedEventArgs e) => FitPage();
     private void ActualSizeClick(object sender, RoutedEventArgs e) => ChangeZoom(1, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
@@ -1049,11 +1075,6 @@ public partial class MainWindow : Window
             if (tool.HasValue) { SetTool(tool.Value); e.Handled = true; }
             if (e.Key == Key.Delete) { CurrentEditor?.DeleteSelection(); e.Handled = true; }
         }
-    }
-    private static BitmapSource DecodeBitmap(byte[] bytes)
-    {
-        var bitmap = new BitmapImage(); using var stream = new MemoryStream(bytes);
-        bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.StreamSource = stream; bitmap.EndInit(); bitmap.Freeze(); return bitmap;
     }
     private static string SafeFileName(string value) => string.Concat(value.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
     private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject

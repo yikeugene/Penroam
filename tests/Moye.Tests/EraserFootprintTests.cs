@@ -199,8 +199,8 @@ public sealed class EraserFootprintTests
         {
             var editor = CreateEditor(InkTool.PointEraser, 120);
             var canvas = editor.InkCanvas;
-            var render = typeof(PageEditor).GetMethod("RenderThumbnail", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            var expected = Assert.IsType<byte[]>(render.Invoke(editor, [400]));
+            // A separate editor leaves the active-input fallback's cache empty.
+            var expected = CreateEditor(InkTool.PointEraser, 120).CreateThumbnail(400);
             PointAt(canvas, new Point(200, 200));
             var footprint = canvas.EraserFootprint;
             editor.UpdateLayout();

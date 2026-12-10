@@ -103,10 +103,14 @@ public sealed class FeatureDiscoveryTests(PageSpreadTestApplication application)
     {
         using var fixture = new ShellFixture(2);
         var menu = Find<Menu>(fixture, "FeatureMenu");
-        Assert.Equal(RootInventory.Select(group => group.Category), menu.Items.Cast<MenuItem>().Select(item => Assert.IsType<string>(item.Header)));
+        // One 44-DIP menu button keeps the header to a single row; the categories open beneath it.
+        var root = Assert.IsType<MenuItem>(Assert.Single(menu.Items));
+        Assert.Equal("Menu", AutomationProperties.GetName(root));
+        Assert.True(root.Width >= 44 && root.Height >= 44);
+        Assert.Equal(RootInventory.Select(group => group.Category), root.Items.Cast<MenuItem>().Select(item => Assert.IsType<string>(item.Header)));
         foreach (var (category, ids) in RootInventory)
         {
-            var item = menu.Items.Cast<MenuItem>().Single(candidate => Equals(candidate.Header, category));
+            var item = root.Items.Cast<MenuItem>().Single(candidate => Equals(candidate.Header, category));
             Assert.True(item.MinHeight >= 44);
             Assert.True(item.MinWidth >= 44);
             Assert.Equal(category + " actions", AutomationProperties.GetName(item));
@@ -468,6 +472,8 @@ public sealed class FeatureDiscoveryTests(PageSpreadTestApplication application)
         using var fixture = new ShellFixture(1);
         var menu = Find<Menu>(fixture, "FeatureMenu");
         var item = menu.Items.Cast<MenuItem>().First();
+        // Menu mode takes mouse capture even when entered by keyboard.
+        fixture.InitializeMouseInput();
         Assert.Same(item, Keyboard.Focus(item));
         var tool = Get<InkTool>(fixture.Window, "_tool");
         foreach (var key in new[] { Key.H, Key.T, Key.Space, Key.Enter })
@@ -479,6 +485,39 @@ public sealed class FeatureDiscoveryTests(PageSpreadTestApplication application)
         Assert.Empty(fixture.Model.SelectedPage!.Page.Texts);
         Assert.False(fixture.Model.CanUndo);
         Keyboard.ClearFocus();
+    });
+
+    [Theory]
+    [InlineData("Physics")]
+    [InlineData("Research notes and ideas for the next semester, with every worked tutorial example")]
+    public void HeaderKeepsEveryToolAndTheMenuInOneRowAtTheMinimumWindowSize(string title) => application.Run(() =>
+    {
+        // 1024 × 700 is the window's minimum size. A long title must give way before the tools, favourites or menu.
+        using var fixture = new ShellFixture(1, document => document.Title = title, 1024, 700);
+        var root = Assert.IsType<MenuItem>(Assert.Single(Find<Menu>(fixture, "FeatureMenu").Items));
+        var favourites = Find<ScrollViewer>(fixture, "FavouritePresetScroll");
+        var row = new FrameworkElement[]
+        {
+            Find<Button>(fixture, "BackToLibraryButton"), Find<Button>(fixture, "NotebookTitleButton"),
+            Find<Button>(fixture, "PenButton"), Find<Button>(fixture, "HighlighterButton"), Find<Button>(fixture, "EraserButton"),
+            Find<Button>(fixture, "LassoButton"), Find<Button>(fixture, "TypeButton"), Find<Button>(fixture, "SelectButton"),
+            Find<Button>(fixture, "PenSettingsButton"), favourites, Find<Button>(fixture, "UndoButton"), Find<Button>(fixture, "RedoButton"),
+            Find<Button>(fixture, "ExportButton"), Find<Button>(fixture, "AllToolsButton"), root
+        };
+        var previous = 0.0;
+        foreach (var element in row)
+        {
+            var label = string.IsNullOrEmpty(element.Name) ? AutomationProperties.GetName(element) : element.Name;
+            var bounds = element.TransformToAncestor(fixture.Content).TransformBounds(new Rect(element.RenderSize));
+            Assert.True(bounds.Left >= previous - .5, $"{label} overlaps the control before it.");
+            Assert.True(bounds.Right <= 1024.5, $"{label} extends past the minimum-size window.");
+            Assert.True(bounds.Width >= 43.99, $"{label} is narrower than a 44-DIP target.");
+            previous = bounds.Right;
+        }
+        // At least two favourites stay visible, and the strip never shows a partly cut-off swatch.
+        Assert.InRange(favourites.ActualWidth, 88, 396);
+        Assert.Equal(0, Math.IEEERemainder(favourites.ActualWidth, 44), 3);
+        Assert.InRange(Find<Button>(fixture, "NotebookTitleButton").ActualWidth, 60, 320);
     });
 
     private static string[] Ids(string ids) => ids.Split(' ', StringSplitOptions.RemoveEmptyEntries);

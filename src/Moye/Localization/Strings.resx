@@ -2962,6 +2962,12 @@ Draft recovery: {0}</value>
   <data name="Shell.Logo" xml:space="preserve">
     <value>Penroam logo</value>
   </data>
+  <data name="Shell.MainMenu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="Shell.MainMenuHint" xml:space="preserve">
+    <value>Every feature, grouped by category</value>
+  </data>
   <data name="Shell.ManagePagesMenu" xml:space="preserve">
     <value>Manage Pages…</value>
   </data>
@@ -3114,6 +3120,9 @@ Draft recovery: {0}</value>
   </data>
   <data name="Shell.PageUnavailable" xml:space="preserve">
     <value>This page is no longer available. Search again to see current results.</value>
+  </data>
+  <data name="Shell.PagesHeading" xml:space="preserve">
+    <value>PAGES</value>
   </data>
   <data name="Shell.PagesTransferred" xml:space="preserve">
     <value>Pages transferred. Use Pages → Undo last page transfer if both notebooks remain unchanged.</value>

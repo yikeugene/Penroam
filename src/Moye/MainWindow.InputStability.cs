@@ -52,7 +52,6 @@ public partial class MainWindow
         _viewportContactRevision++;
         _zoomNavigationRevision++;
         _zoomNavigationActive = false;
-        _ignoreTouchUntil = Environment.TickCount64 + 200;
         EnsurePageBringIntoViewGuard();
         ClearTouches(true);
         if (GetScroll() is { } scroll) FreezePendingViewportScroll(scroll);
@@ -84,10 +83,10 @@ public partial class MainWindow
         {
             if (revision != _viewportContactRevision) return;
             // A capture transfer inside the same editor is not an interruption.
-            if (checkCapture && !device.InAir &&
+            if (checkCapture && device.InRange && !device.InAir &&
                 HasInputAncestor<PageEditor>(device.Captured as DependencyObject)) return;
             ResetViewportInputStability();
-            if (!_closing) ScheduleFitWidth();
+            if (!_closing) ResumeDeferredFitWidth();
         }));
     }
 
@@ -95,7 +94,6 @@ public partial class MainWindow
     {
         _viewportContactRevision++;
         _viewportPenDeviceId = null;
-        _ignoreTouchUntil = Environment.TickCount64 + 120;
     }
 
     private void PageListRequestBringIntoView(object sender, RequestBringIntoViewEventArgs e)

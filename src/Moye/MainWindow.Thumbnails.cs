@@ -50,9 +50,8 @@ public partial class MainWindow
     private async Task ProcessThumbnailWorkAsync()
     {
         if (_closing) { _thumbnailTimer.Stop(); return; }
-        if (DeferViewportBackgroundWork || AnyPenDown || ViewModel.IsBusy || _thumbnailLoadActive) return;
-        // One bitmap per background tick, rather than a burst of layout + PNG
-        // encoding when several virtualized pages are realized in one scroll.
+        if (_penInput.DeferThumbnail(Environment.TickCount64) || DeferViewportBackgroundWork || AnyPenDown || ViewModel.IsBusy || _thumbnailLoadActive) return;
+        // Realizing several pages in one scroll should cost at most one bitmap per tick.
         foreach (var editor in _dirtyThumbnails.ToArray())
         {
             _dirtyThumbnails.Remove(editor);
@@ -68,7 +67,7 @@ public partial class MainWindow
             if (!ViewModel.Pages.Contains(item)) { _preparedThumbnails.Remove(item); continue; }
             if (_preparedThumbnails.Remove(item, out var prepared))
             {
-                item.Thumbnail = DecodeBitmap(prepared.CreateThumbnail(180));
+                item.Thumbnail = prepared.CreateThumbnailBitmap();
                 return;
             }
             if (item.Thumbnail is not null) continue;

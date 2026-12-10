@@ -20,6 +20,16 @@ public partial class MainWindow
 
     private void InitializeFeatureNavigation()
     {
+        // The categories live under one menu button so the writing toolbar stays a single row.
+        var root = new MenuItem
+        {
+            Style = (Style)FindResource("MainMenuRoot"),
+            Header = new TextBlock { Text = "", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 16,
+                FontWeight = FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+        };
+        L.Bind(root, ToolTipProperty, "Shell.MainMenuHint");
+        L.Bind(root, AutomationProperties.NameProperty, "Shell.MainMenu");
+        FeatureMenu.Items.Add(root);
         foreach (var category in FeatureCategories)
         {
             var item = new MenuItem { MinHeight = 44, MinWidth = 44 };
@@ -35,9 +45,8 @@ public partial class MainWindow
                 foreach (var command in CreateFeatureCommands().Where(command => command.Category == L.Text(FeatureCategoryKey(category)) && command.ParentId is null))
                     item.Items.Add(CreateFeatureMenuItem(command));
             };
-            FeatureMenu.Items.Add(item);
+            root.Items.Add(item);
         }
-        ViewModel.PropertyChanged += (_, _) => UpdateFeatureNavigation();
         ReferenceHost.IsVisibleChanged += (_, _) => UpdateFeatureNavigation();
         UpdateFeatureNavigation();
     }
@@ -97,8 +106,9 @@ public partial class MainWindow
         SetState(PaperOnlyButton, _paperOnlyMode, L.Text("Shell.PaperOnlyMode"));
         void SetState(Button button, bool active, string name)
         {
-            button.Background = (Brush)FindResource(active ? "AccentSoft" : "Surface");
-            button.BorderBrush = (Brush)FindResource(active ? "Accent" : "Stroke");
+            // Toggles stay quiet until they are on, then use a soft accent fill.
+            button.Background = active ? (Brush)FindResource("AccentSoft") : Brushes.Transparent;
+            button.BorderBrush = Brushes.Transparent;
             button.Foreground = (Brush)FindResource(active ? "Accent" : "Ink");
             AutomationProperties.SetHelpText(button, L.Text(active ? "Features.ToggleOn" : "Features.ToggleOff", name));
         }
@@ -243,7 +253,7 @@ public partial class MainWindow
 
         Add("single-page", L.Text("Features.Command.single-page.Name"), "View", L.Text("Features.Command.single-page.Detail"), () => ChangePageLayout(false), Notebook, check: () => !_twoPageView);
         Add("two-pages", L.Text("Features.Command.two-pages.Name"), "View", L.Text("Features.Command.two-pages.Detail"), () => ChangePageLayout(true), Notebook, check: () => _twoPageView);
-        Add("fit-page", _twoPageView ? "Fit spread" : "Fit page", "View", L.Text("Features.FitTheCompletePageOrTwoPageSpread"), FitPage, Zoom);
+        Add("fit-page", L.Text(_twoPageView ? "Core.FitSpread" : "Core.FitPage"), "View", L.Text("Features.FitTheCompletePageOrTwoPageSpread"), FitPage, Zoom);
         Add("fit-width", L.Text("Features.Command.fit-width.Name"), "View", L.Text("Features.Command.fit-width.Detail"), FitWidth, Zoom, check: () => _fitWidthActive);
         Add("actual-size", L.Text("Features.Command.actual-size.Name"), "View", L.Text("Features.Command.actual-size.Detail"), () => ActualSizeClick(this, new()), Zoom);
         Add("zoom-in", L.Text("Features.Command.zoom-in.Name"), "View", L.Text("Features.Command.zoom-in.Detail"), () => ZoomInClick(this, new()), Zoom);

@@ -11,6 +11,8 @@ namespace Moye;
 public partial class MainWindow
 {
     private readonly TouchNavigationSession _touchNavigation = new();
+    private readonly PenInputGuard _penInput = new();
+    private readonly HashSet<int> _releasedTouchMouse = [];
     private Point _requestedTouchOffset;
     private bool _touchRendering, _applyingTouchFrame;
     private bool _touchScrollPending;
@@ -24,16 +26,69 @@ public partial class MainWindow
     {
         // A real mouse action (including a scrollbar or tool button) takes over
         // from a fling. Touch-promoted mouse events must not cancel their gesture.
-        PreviewMouseDown += (_, e) => { if (e.StylusDevice is null) ClearTouches(true); };
-        PreviewStylusDown += (_, e) => { if (e.StylusDevice.TabletDevice.Type == TabletDeviceType.Stylus) ClearTouches(true); };
+        PreviewMouseDown += (_, e) =>
+        {
+            if (e.StylusDevice is null) ClearTouches(true);
+            else if (PenInkCanvas.IsTouch(e.StylusDevice))
+            {
+                if (RejectNewTouch) _blockedTouches.Add(e.StylusDevice.Id);
+                SuppressBlockedTouchMouse(this, e);
+            }
+        };
+        PreviewMouseMove += SuppressBlockedTouchMouse;
+        PreviewMouseUp += SuppressBlockedTouchMouse;
+        PreviewStylusInRange += PenHover;
+        PreviewStylusInAirMove += PenHover;
+        PreviewStylusMove += (_, e) =>
+        {
+            if (e.StylusDevice.TabletDevice.Type == TabletDeviceType.Stylus)
+                _penInput.Move(e.StylusDevice.Id, Environment.TickCount64);
+        };
+        PreviewStylusOutOfRange += PenLeft;
+        StylusLeave += (_, e) =>
+        {
+            // Changing the primary pointer can raise Leave while a pen still
+            // hovers over the window. Only a physical exit ends that hover.
+            if (!PenInkCanvas.IsTouch(e.StylusDevice) &&
+                (!e.StylusDevice.InRange || !new Rect(RenderSize).Contains(e.GetPosition(this)))) PenLeft(this, e);
+        };
+        PreviewStylusDown += (_, e) =>
+        {
+            var id = e.StylusDevice.Id;
+            if (PenInkCanvas.IsTouch(e.StylusDevice))
+            {
+                // Some controls act on stylus down before WPF promotes it to touch.
+                BeginTouch(id);
+                if (RejectNewTouch) { _blockedTouches.Add(id); e.Handled = true; }
+                return;
+            }
+            _penInput.Contact(id, true, Environment.TickCount64);
+            ClearTouches(true);
+        };
+        PreviewStylusUp += (_, e) =>
+        {
+            if (PenInkCanvas.IsTouch(e.StylusDevice)) EndBlockedTouch(e.StylusDevice.Id);
+            else _penInput.Contact(e.StylusDevice.Id, false, Environment.TickCount64);
+        };
         PreviewTouchDown += (_, e) =>
         {
             // A fresh Down can reuse a device ID after an interrupted contact.
-            _blockedTouches.Remove(e.TouchDevice.Id);
+            var id = e.TouchDevice.Id;
+            BeginTouch(id);
+            var bounds = e.GetTouchPoint(this).Bounds;
+            if (RejectNewTouch || PenInputGuard.IsPalmSize(bounds.Width, bounds.Height))
+            {
+                _blockedTouches.Add(id); e.Handled = true;
+                return;
+            }
             if (e.OriginalSource is DependencyObject source && source != Viewport && !Viewport.IsAncestorOf(source)) ClearTouches(true);
         };
-        PreviewTouchMove += (_, e) => { if (_blockedTouches.Contains(e.TouchDevice.Id)) e.Handled = true; };
-        PreviewTouchUp += (_, e) => { if (_blockedTouches.Remove(e.TouchDevice.Id)) e.Handled = true; };
+        PreviewTouchMove += (_, e) => { if (IsRejectedTouch(e.TouchDevice.Id)) e.Handled = true; };
+        PreviewTouchUp += (_, e) =>
+        {
+            EndBlockedTouch(e.TouchDevice.Id);
+            if (IsRejectedTouch(e.TouchDevice.Id)) e.Handled = true;
+        };
         // Some drivers promote touch to mouse. Never let a document scrollbar
         // track button turn an accidental finger/palm contact into PageDown.
         Viewport.PreviewMouseDown += SuppressScrollbarTouchMouse;
@@ -43,14 +98,45 @@ public partial class MainWindow
         {
             if (e.PropertyName == nameof(ViewModel.IsBusy) && ViewModel.IsBusy) ClearTouches();
         };
-        Deactivated += (_, _) => _blockedTouches.Clear();
-        Closed += (_, _) => { ClearTouches(); _blockedTouches.Clear(); ResetThumbnailWork(); };
+        Deactivated += (_, _) => _penInput.Reset(Environment.TickCount64);
+        Closed += (_, _) => { ClearTouches(); _blockedTouches.Clear(); _releasedTouchMouse.Clear(); ResetThumbnailWork(); };
+    }
+
+    private bool RejectNewTouch => IsViewportPenContactActive || _penInput.RejectTouch(Environment.TickCount64);
+    private bool IsRejectedTouch(int id) => _blockedTouches.Contains(id) || _releasedTouchMouse.Contains(id);
+
+    private void BeginTouch(int id)
+    {
+        _blockedTouches.Remove(id);
+        _releasedTouchMouse.Remove(id);
+    }
+
+    private void EndBlockedTouch(int id)
+    {
+        // WPF can deliver stylus Up, touch Up and promoted mouse Up for the
+        // same hardware cursor. Retire its rejection at the next fresh Down.
+        if (_blockedTouches.Remove(id)) _releasedTouchMouse.Add(id);
+    }
+
+    private void PenHover(object sender, StylusEventArgs e)
+    {
+        if (!PenInkCanvas.IsTouch(e.StylusDevice)) _penInput.Hover(e.StylusDevice.Id, Environment.TickCount64);
+    }
+
+    private void PenLeft(object sender, StylusEventArgs e)
+    {
+        if (!PenInkCanvas.IsTouch(e.StylusDevice)) _penInput.Leave(e.StylusDevice.Id, Environment.TickCount64);
+    }
+
+    private void SuppressBlockedTouchMouse(object sender, MouseEventArgs e)
+    {
+        if (e.StylusDevice is { } device && PenInkCanvas.IsTouch(device) && IsRejectedTouch(device.Id)) e.Handled = true;
     }
 
     private void ViewportTouchDown(object sender, TouchEventArgs e)
     {
         e.Handled = true;
-        if (!_ready || _closing || ViewModel.IsBusy || ViewModel.IsLibraryVisible || AnyPenDown || Environment.TickCount64 < _ignoreTouchUntil)
+        if (!_ready || _closing || ViewModel.IsBusy || ViewModel.IsLibraryVisible || AnyPenDown)
         { _blockedTouches.Add(e.TouchDevice.Id); return; }
         var scroll = GetScroll();
         var source = e.OriginalSource as DependencyObject;
@@ -102,7 +188,7 @@ public partial class MainWindow
 
     private void ViewportTouchUp(object sender, TouchEventArgs e)
     {
-        if (_blockedTouches.Remove(e.TouchDevice.Id)) { e.Handled = true; return; }
+        if (_blockedTouches.Contains(e.TouchDevice.Id)) { e.Handled = true; return; }
         if (!_touches.ContainsKey(e.TouchDevice.Id)) return;
         e.Handled = true;
         var now = TouchTime;
@@ -205,5 +291,6 @@ public partial class MainWindow
             scroll.ScrollToHorizontalOffset(scroll.HorizontalOffset);
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset);
         }
+        if (moving) ResumeDeferredFitWidth();
     }
 }

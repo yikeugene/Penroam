@@ -333,9 +333,15 @@ public sealed class LocalizationTests(PageSpreadTestApplication application, ITe
             Assert.Equal(Expected("Shell.NewNotebookShort", language), label.Text);
             Assert.Equal(Expected("Shell.NewNotebook", language), AutomationProperties.GetName(button));
             Assert.Equal(Expected("Shell.HomeSearchHint", language), ((TextBox)Window.FindName("HomeSearch")).ToolTip);
-            Assert.Equal(Expected("Core.Eraser", language), ((TextBlock)Window.FindName("EraserModeLabel")).Text);
+            // Tool buttons are icon-only, so their accessible name and tooltip carry the localized text.
+            var eraser = (Button)Window.FindName("EraserButton");
+            Assert.Equal(Expected("Shell.Eraser", language), AutomationProperties.GetName(eraser));
+            Assert.Contains(eraser.ToolTip, new object[] { Expected("Core.EraserPixelTooltip", language), Expected("Core.EraserStrokeTooltip", language) });
             var menu = (Menu)Window.FindName("FeatureMenu");
-            var pages = menu.Items.OfType<MenuItem>().ElementAt(1);
+            var root = Assert.IsType<MenuItem>(Assert.Single(menu.Items));
+            Assert.Equal(Expected("Shell.MainMenu", language), AutomationProperties.GetName(root));
+            Assert.Equal(Expected("Shell.MainMenuHint", language), root.ToolTip);
+            var pages = root.Items.OfType<MenuItem>().ElementAt(1);
             Assert.Equal(Expected("Features.Category.Pages", language), pages.Header);
             Assert.Equal(Expected("Features.CategoryActions", language, pages.Header), AutomationProperties.GetName(pages));
             var commands = Window.CreateFeatureCommands();

@@ -4,215 +4,237 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True" Language="en-US">
   <Window.Resources>
     <Style x:Key="ToolIcon" TargetType="Path">
-      <Setter Property="Width" Value="23"/><Setter Property="Height" Value="24"/><Setter Property="Stretch" Value="Uniform"/>
+      <Setter Property="Width" Value="20"/><Setter Property="Height" Value="20"/><Setter Property="Stretch" Value="Uniform"/>
       <Setter Property="StrokeThickness" Value="1.6"/><Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/>
       <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
     </Style>
-    <Style x:Key="ToolLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,5,0,0"/><Setter Property="HorizontalAlignment" Value="Center"/></Style>
-    <Style x:Key="FocusToolButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
-      <Setter Property="Width" Value="50"/><Setter Property="Height" Value="48"/>
-      <Setter Property="Margin" Value="0,2"/><Setter Property="Padding" Value="6"/>
+    <Style x:Key="Glyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons"/><Setter Property="FontSize" Value="15"/><Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style x:Key="FocusActionButton" TargetType="Button" BasedOn="{StaticResource FocusToolButton}">
-      <Setter Property="Width" Value="104"/><Setter Property="FontSize" Value="12"/>
+    <Style x:Key="SidebarHeading" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{StaticResource MutedInk}"/><Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="BarDivider" TargetType="Border">
+      <Setter Property="Width" Value="1"/><Setter Property="Height" Value="24"/><Setter Property="Margin" Value="6,0"/><Setter Property="Background" Value="{StaticResource Stroke}"/><Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="PopupCard" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Surface}"/><Setter Property="BorderBrush" Value="{StaticResource Stroke}"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="14"/><Setter Property="Margin" Value="8,4,14,18"/><Setter Property="Effect" Value="{StaticResource CardShadow}"/>
+    </Style>
+    <Style x:Key="FocusToolButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
+      <Setter Property="Width" Value="44"/><Setter Property="Height" Value="44"/>
+      <Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style x:Key="FocusActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Height" Value="44"/><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="3,4"/><Setter Property="FontSize" Value="12"/>
       <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/></DataTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="FloatingCircleButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
       <Setter Property="Width" Value="52"/><Setter Property="Height" Value="52"/><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="White"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="Circle" CornerRadius="26" Background="{TemplateBinding Background}" BorderThickness="2" BorderBrush="Transparent">
+        <Border x:Name="Circle" CornerRadius="26" Background="{TemplateBinding Background}" BorderThickness="2" BorderBrush="Transparent" Effect="{StaticResource CardShadow}">
           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Circle" Property="BorderBrush" Value="{StaticResource Ink}"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Circle" Property="Background" Value="{StaticResource AccentHover}"/></Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Circle" Property="BorderBrush" Value="White"/></Trigger>
-          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Circle" Property="Opacity" Value="0.8"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Circle" Property="Background" Value="{StaticResource AccentPressed}"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style x:Key="SidebarTab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Width" Value="92"/><Setter Property="Padding" Value="8,6"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0"/><Setter Property="Foreground" Value="#65736D"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-    <Style x:Key="HeaderActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Padding" Value="10,8"/><Setter Property="FontSize" Value="12"/>
+    <Style x:Key="SidebarTab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="8,6"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0"/><Setter Property="Foreground" Value="{StaticResource MutedInk}"/><Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
-    <Style x:Key="FeatureCategoryItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-      <Setter Property="Height" Value="44"/><Setter Property="MinWidth" Value="44"/>
-      <Setter Property="Padding" Value="14,7"/>
+    <Style x:Key="StatusButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="10,6"/><Setter Property="Margin" Value="1,0"/><Setter Property="Foreground" Value="{StaticResource MutedInk}"/>
+    </Style>
+    <Style x:Key="MainMenuRoot" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+      <Setter Property="Width" Value="44"/><Setter Property="Height" Value="44"/><Setter Property="MinWidth" Value="44"/>
+      <Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
     <DataTemplate x:Key="EditablePageTemplate">
       <StackPanel>
-        <Border Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" Background="White" Loaded="PageHostLoaded" Unloaded="PageHostUnloaded" DataContextChanged="PageHostDataContextChanged" PreviewMouseDown="PageHostMouseDown" PreviewStylusDown="PageHostStylusDown" ContextMenuOpening="PageContextMenuOpening"><Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.13" Color="#6C788E"/></Border.Effect></Border>
-        <TextBlock Text="{Binding Number, StringFormat={}—  {0}  —}" HorizontalAlignment="Center" FontSize="11" Foreground="#65736D" Margin="0,14,0,0" IsHitTestVisible="False"/>
+        <Border Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" Background="White" Effect="{StaticResource PaperShadow}" Loaded="PageHostLoaded" Unloaded="PageHostUnloaded" DataContextChanged="PageHostDataContextChanged" PreviewMouseDown="PageHostMouseDown" PreviewStylusDown="PageHostStylusDown" ContextMenuOpening="PageContextMenuOpening"/>
+        <TextBlock Text="{Binding Number}" HorizontalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,10,0,0" IsHitTestVisible="False"/>
       </StackPanel>
     </DataTemplate>
   </Window.Resources>
   <Grid>
-  <Grid x:Name="EditorShell" Background="#ECEEE8" Visibility="{Binding IsEditorVisible, Converter={StaticResource BoolVisibility}}" IsEnabled="{Binding CanInteract}">
+  <Grid x:Name="EditorShell" Background="{StaticResource Workspace}" Visibility="{Binding IsEditorVisible, Converter={StaticResource BoolVisibility}}" IsEnabled="{Binding CanInteract}">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <!-- The open notebook is the top-level navigation; writing tools stay secondary. -->
-    <Border x:Name="NotebookHeader" Height="Auto" Background="White" BorderBrush="#DDE3DC" BorderThickness="0,0,0,1" IsEnabled="{Binding CanInteract}">
-      <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition Height="44"/></Grid.RowDefinitions>
-        <Grid Margin="16,0">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <Button Click="ShowNotebooksClick" HorizontalAlignment="Left" ToolTip="{loc:Loc Shell.OpenNotebooksHint}" AutomationProperties.Name="{loc:Loc Features.Command.open-notebooks.Name}">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/><Path Data="M4,2 L20,2 Q22,2 22,4 L22,23 5,23 Q2,23 2,20 L2,5 Q2,2 4,2 M6,2 L6,18 M2,19 Q3,18 5,18 L22,18 M10,7 L18,7 M10,11 L16,11" Style="{StaticResource ToolIcon}" Width="19" Height="21"/><TextBlock Text="{loc:Loc Features.Command.open-notebooks.Name}" VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="SemiBold"/></StackPanel>
+    <!-- One toolbar: navigation on the left, writing tools centred, document actions on the right. -->
+    <Border x:Name="NotebookHeader" Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1" IsEnabled="{Binding CanInteract}" SizeChanged="NotebookHeaderSizeChanged">
+      <Grid x:Name="NotebookHeaderGrid" Margin="8,6">
+        <!-- The middle column has a finite width, so favourite pens scroll instead of pushing the menu out of a narrow window. -->
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <DockPanel x:Name="NotebookHeaderLeft" VerticalAlignment="Center" SizeChanged="NotebookHeaderSizeChanged">
+          <Button x:Name="BackToLibraryButton" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE72B;" Click="ShowNotebooksClick" ToolTip="{loc:Loc Shell.OpenNotebooksHint}" AutomationProperties.Name="{loc:Loc Features.Command.open-notebooks.Name}"/>
+          <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE8A0;" Click="ToggleSidebarClick" ToolTip="{loc:Loc Shell.SidebarToggleHint}" AutomationProperties.Name="{loc:Loc Shell.SidebarToggle}"/>
+          <Button x:Name="NotebookTitleButton" Click="RenameClick" ToolTip="{loc:Loc Shell.RenameCategoryHint}" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Padding="10,2" Margin="4,0,8,0" MaxWidth="160" AutomationProperties.Name="{loc:Format Features.RenameNotebookName, Value={Binding Title}}">
+            <StackPanel>
+              <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding SelectedSectionTitle}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedInk}" FontSize="12" FontWeight="Normal" Margin="0,1,0,0"/>
+            </StackPanel>
           </Button>
-          <Button Grid.Column="1" Click="RenameClick" ToolTip="{loc:Loc Shell.RenameCategoryHint}" MaxWidth="540" Padding="12,5" Margin="8,0" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{loc:Format Features.RenameNotebookName, Value={Binding Title}}">
-            <StackPanel><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="18" FontWeight="SemiBold" TextAlignment="Center"/><TextBlock Text="{Binding SelectedSectionTitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedSectionTitle}" Foreground="#65736D" FontSize="11" TextAlignment="Center" Margin="0,3,0,0"/></StackPanel>
+        </DockPanel>
+        <DockPanel x:Name="HeaderToolRow" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border x:Name="WritingToolGroup" DockPanel.Dock="Left" Background="{StaticResource SubtleSurface}" CornerRadius="12" Padding="2">
+            <StackPanel x:Name="WritingTools" Orientation="Horizontal">
+              <Button x:Name="PenButton" Tag="Pen" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.PenPressureHint}" AutomationProperties.Name="{loc:Loc Shell.Pen}"><Path Data="M16,2 L22,8 10,20 3,22 5,15 Z M5,15 L10,20 M14,4 L20,10" Style="{StaticResource ToolIcon}"/></Button>
+              <Button x:Name="HighlighterButton" Tag="Highlighter" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.HighlighterHint}" AutomationProperties.Name="{loc:Loc Shell.Highlighter}"><Path Data="M12,3 L21,8 14,19 5,14 Z M7,15 L5,19 10,21 12,18 M3,23 L13,23 M10,6 L18,11" Style="{StaticResource ToolIcon}"/></Button>
+              <Button x:Name="EraserButton" Tag="PointEraser" Style="{StaticResource ToolButton}" Click="EraserToolClick" ToolTip="{loc:Loc Shell.PixelEraserHint}" AutomationProperties.Name="{loc:Loc Shell.Eraser}"><Path Data="M13,3 Q14,2 15,3 L22,10 Q23,11 22,12 L12,22 7,22 2,17 Q1,16 2,15 Z M7,10 L17,17 M12,22 L23,22" Style="{StaticResource ToolIcon}"/><Button.ContextMenu><ContextMenu><MenuItem Header="{loc:Loc Shell.PixelEraser}" Click="EraserMenuClick" Tag="PointEraser"/><MenuItem Header="{loc:Loc Shell.StrokeEraser}" Click="EraserMenuClick" Tag="StrokeEraser"/></ContextMenu></Button.ContextMenu></Button>
+              <Button x:Name="LassoButton" Tag="Lasso" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.LassoClipboardHint}" AutomationProperties.Name="{loc:Loc Shell.Lasso}"><Path Data="M8,20 C-1,17 0,4 12,3 C24,1 27,16 15,20 C8,23 4,21 6,17 C8,13 12,21 8,25" Style="{StaticResource ToolIcon}"/><Button.ContextMenu><ContextMenu><MenuItem Header="{loc:Loc Shell.CopySelection}" InputGestureText="Ctrl+C" Click="CopyInkClick"/><MenuItem Header="{loc:Loc Shell.CutSelection}" InputGestureText="Ctrl+X" Click="CutInkClick"/><MenuItem Header="{loc:Loc Shell.Paste}" InputGestureText="Ctrl+V" Click="PasteContentClick"/></ContextMenu></Button.ContextMenu></Button>
+              <Button x:Name="TypeButton" Tag="Text" Style="{StaticResource ToolButton}" Click="TypeClick" ToolTip="{loc:Loc Shell.TypeHint}" AutomationProperties.Name="{loc:Loc Shell.Type}"><Path Data="M3,7 L3,3 23,3 23,7 M13,3 L13,23 M8,23 L18,23" Style="{StaticResource ToolIcon}"/></Button>
+              <Button x:Name="SelectButton" Tag="Select" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.SelectHint}" AutomationProperties.Name="{loc:Loc Shell.Select}"><Path Data="M4,2 L4,21 9,16 13,24 17,22 13,14 21,13 Z" Style="{StaticResource ToolIcon}"/></Button>
+            </StackPanel>
+          </Border>
+          <Button x:Name="PenSettingsButton" DockPanel.Dock="Left" SizeChanged="NotebookHeaderSizeChanged" Click="PenSettingsClick" ToolTip="{loc:Loc Features.PenSettingsColorThicknessAndSavedPens}" AutomationProperties.Name="{loc:Loc Features.PenSettings}" Padding="10,6" Margin="8,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse x:Name="CurrentColor" Width="18" Height="18" Fill="#25334A" Stroke="{StaticResource StrongStroke}" StrokeThickness="0.5" VerticalAlignment="Center"/>
+              <TextBlock x:Name="CurrentWidth" Text="2.5" Margin="8,0,3,0" FontSize="12" VerticalAlignment="Center"/>
+              <TextBlock Text="mm" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center"/>
+              <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="10" Foreground="{StaticResource MutedInk}" Margin="8,0,0,0"/>
+            </StackPanel>
           </Button>
-          <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-            <Button x:Name="ManagePagesButton" Style="{StaticResource HeaderActionButton}" Content="{loc:Loc Core.CommandManagePages}" Click="ManagePagesClick" ToolTip="{loc:Loc Features.ReorderMoveCopyOrDeletePages}" AutomationProperties.Name="{loc:Loc Core.CommandManagePages}"/>
-            <Button x:Name="TwoPagesButton" Style="{StaticResource HeaderActionButton}" Content="{loc:Loc Features.Command.two-pages.Name}" Click="ToggleTwoPagesClick" ToolTip="{loc:Loc Features.SwitchBetweenSinglePageAndEditableTwoPage}" AutomationProperties.Name="{loc:Loc Features.Command.two-pages.Name}"/>
-            <Button x:Name="ReferenceViewButton" Style="{StaticResource HeaderActionButton}" Content="{loc:Loc Controls.Reference.Title}" Click="ShowReferenceClick" ToolTip="{loc:Loc Features.OpenAPageBesideYourWritingAsA}" AutomationProperties.Name="{loc:Loc Features.Command.reference-view.Name}"/>
-            <Button Style="{StaticResource TonalButton}" Click="ExportDocumentWorkflowClick" Padding="10,8" FontSize="12" ToolTip="{loc:Loc Shell.ExportPdfHint}" AutomationProperties.Name="{loc:Loc Core.CommandExportPdf}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72D;" FontFamily="Segoe Fluent Icons" FontSize="15" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.Export}" Margin="8,0,0,0"/></StackPanel></Button>
-            <Button x:Name="AllToolsButton" Style="{StaticResource HeaderActionButton}" Content="{loc:Loc Features.AllTools}" Click="ShowCommandsClick" ToolTip="{loc:Loc Features.BrowseOrSearchEveryToolCtrlShiftP}" AutomationProperties.Name="{loc:Loc Features.AllTools}"/>
-          </StackPanel>
-        </Grid>
-        <Menu x:Name="FeatureMenu" Grid.Row="1" Height="44" Margin="16,0" Padding="0" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource FeatureCategoryItem}" AutomationProperties.Name="{loc:Loc Features.NotebookFeatures}"/>
+          <DockPanel x:Name="FavouriteToolbar">
+            <Border Style="{StaticResource BarDivider}" DockPanel.Dock="Left"/>
+            <ScrollViewer x:Name="FavouritePresetScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly" AutomationProperties.Name="{loc:Loc Shell.ManagePens}">
+              <StackPanel x:Name="FavouritePresets" Orientation="Horizontal"/>
+            </ScrollViewer>
+          </DockPanel>
+        </DockPanel>
+        <StackPanel x:Name="NotebookHeaderRight" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Content="&#xE7A7;" Click="UndoClick" IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc Shell.UndoHint}" AutomationProperties.Name="{loc:Loc Shell.Undo}"/>
+          <Button x:Name="RedoButton" Style="{StaticResource IconButton}" Content="&#xE7A6;" Click="RedoClick" IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc Shell.RedoHint}" AutomationProperties.Name="{loc:Loc Shell.Redo}"/>
+          <Border Style="{StaticResource BarDivider}"/>
+          <Button x:Name="ExportButton" Style="{StaticResource IconButton}" Content="&#xE72D;" Click="ExportDocumentWorkflowClick" ToolTip="{loc:Loc Shell.ExportPdfHint}" AutomationProperties.Name="{loc:Loc Core.CommandExportPdf}"/>
+          <Button x:Name="AllToolsButton" Style="{StaticResource IconButton}" Content="&#xE721;" Click="ShowCommandsClick" ToolTip="{loc:Loc Features.BrowseOrSearchEveryToolCtrlShiftP}" AutomationProperties.Name="{loc:Loc Features.AllTools}"/>
+          <Menu x:Name="FeatureMenu" Height="44" Margin="1,0,0,0" Padding="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Features.NotebookFeatures}"/>
+        </StackPanel>
       </Grid>
     </Border>
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions><ColumnDefinition x:Name="SidebarColumn" Width="224"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border x:Name="Sidebar" Background="#FAFBF8" BorderBrush="#DDE3DC" BorderThickness="0,0,1,0" IsEnabled="{Binding CanInteract}">
+      <Border x:Name="Sidebar" Background="{StaticResource ChromeSurface}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0" IsEnabled="{Binding CanInteract}">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="72"/><RowDefinition Height="*"/><RowDefinition Height="48"/></Grid.RowDefinitions>
-          <Border Margin="14,9" Padding="4" Background="{StaticResource SubtleSurface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="12">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-              <Button Content="{loc:Loc Shell.Contents}" Click="SidebarTabClick" x:Name="PagesTab" Tag="Pages" Style="{StaticResource SidebarTab}" Background="White" Foreground="{StaticResource Accent}"/>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Border Margin="12,12,12,6" Padding="3" Background="{StaticResource SubtleSurface}" CornerRadius="12">
+            <UniformGrid Columns="2">
+              <Button Content="{loc:Loc Shell.Contents}" Click="SidebarTabClick" x:Name="PagesTab" Tag="Pages" Style="{StaticResource SidebarTab}" Background="White" Foreground="{StaticResource Ink}"/>
               <Button Content="{loc:Loc Shell.Notebooks}" Click="SidebarTabClick" x:Name="NotebooksTab" Tag="Notebooks" Style="{StaticResource SidebarTab}"/>
-            </StackPanel>
+            </UniformGrid>
           </Border>
           <Grid x:Name="PagesPanel" Grid.Row="1">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="48"/><RowDefinition Height="*"/><RowDefinition Height="60"/></Grid.RowDefinitions>
-            <StackPanel Margin="12,0,12,8">
-              <DockPanel>
-                <Button Style="{StaticResource IconButton}" x:Name="AddSectionButton" DockPanel.Dock="Right" Content="&#xE710;" Click="AddSectionClick" ToolTip="{loc:Loc Shell.AddSectionHint}" AutomationProperties.Name="{loc:Loc Shell.AddSection}"/>
-                <Button Style="{StaticResource SecondaryButton}" x:Name="SectionOptionsButton" Content="{loc:Loc Features.Command.section-actions.Name}" Click="SectionOptionsClick" ContextMenuOpening="SectionContextMenuOpening" Padding="10,6" FontSize="12" Margin="0,0,6,0" ToolTip="{loc:Loc Features.RenameMoveOrOrganizeThisSectionYouCan}" AutomationProperties.Name="{loc:Loc Features.Command.section-actions.Name}"/>
-              </DockPanel>
-              <ListBox x:Name="SectionList" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection, Mode=OneWay}" SelectionChanged="SectionSelectionChanged" MaxHeight="112" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:Loc Shell.NotebookSections}">
-                <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-                  <Setter Property="MinHeight" Value="48"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="9,5"/><Setter Property="Margin" Value="0,2"/>
-                  <Setter Property="ToolTip" Value="{loc:Loc Shell.SectionContextHint}"/>
-                  <EventSetter Event="PreviewMouseRightButtonDown" Handler="SectionRightButtonDown"/>
-                  <EventSetter Event="ContextMenuOpening" Handler="SectionContextMenuOpening"/>
-                  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="SectionRow" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="9" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SectionRow" Property="Background" Value="#EEF2EC"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="SectionRow" Property="Background" Value="#E7F0EA"/><Setter Property="Foreground" Value="{StaticResource Accent}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SectionRow" Property="BorderBrush" Value="{StaticResource Accent}"/><Setter TargetName="SectionRow" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
-                </Style></ListBox.ItemContainerStyle>
-                <ListBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#xE8F1;" FontFamily="Segoe Fluent Icons" VerticalAlignment="Center"/><StackPanel Grid.Column="1"><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{loc:Format Shell.PageCount, Value={Binding PageCount}, SingularKey=Shell.SinglePageCount}" FontSize="12" Foreground="#65736D" Margin="0,2,0,0"/></StackPanel></Grid></DataTemplate></ListBox.ItemTemplate>
-              </ListBox>
-            </StackPanel>
-            <DockPanel Grid.Row="1" Margin="20,0,12,0">
-              <Button x:Name="PageActionsButton" DockPanel.Dock="Right" Content="{loc:Loc Features.Command.page-actions.Name}" Click="PageActionsClick" Padding="8,6" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{loc:Loc Features.ActionsForTheSelectedPage}" AutomationProperties.Name="{loc:Loc Features.Command.page-actions.Name}"/>
-              <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding SelectedSectionTitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedSectionTitle}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{Binding SectionPageCountText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SectionPageCountText}" Foreground="#65736D" FontSize="12" Margin="0,2,0,0"/></StackPanel>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Margin="16,2,8,0">
+              <Button Style="{StaticResource IconButton}" x:Name="SectionOptionsButton" DockPanel.Dock="Right" Content="&#xE712;" Click="SectionOptionsClick" ContextMenuOpening="SectionContextMenuOpening" ToolTip="{loc:Loc Features.RenameMoveOrOrganizeThisSectionYouCan}" AutomationProperties.Name="{loc:Loc Features.Command.section-actions.Name}"/>
+              <Button Style="{StaticResource IconButton}" x:Name="AddSectionButton" DockPanel.Dock="Right" Content="&#xE710;" Click="AddSectionClick" ToolTip="{loc:Loc Shell.AddSectionHint}" AutomationProperties.Name="{loc:Loc Shell.AddSection}"/>
+              <TextBlock Text="{loc:Loc Shell.SectionsHeading}" Style="{StaticResource SidebarHeading}"/>
             </DockPanel>
-            <ListBox Grid.Row="2" x:Name="ThumbnailList" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" SelectionChanged="ThumbnailSelectionChanged"
-                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" Margin="6,0" AutomationProperties.Name="{loc:Loc Shell.PageThumbnails}">
+            <ListBox x:Name="SectionList" Grid.Row="1" Margin="8,0" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection, Mode=OneWay}" SelectionChanged="SectionSelectionChanged" MaxHeight="156" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:Loc Shell.NotebookSections}">
               <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-                <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,4,0,14"/>
+                <Setter Property="MinHeight" Value="44"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,4"/><Setter Property="Margin" Value="0,1"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="ToolTip" Value="{loc:Loc Shell.SectionContextHint}"/>
+                <EventSetter Event="PreviewMouseRightButtonDown" Handler="SectionRightButtonDown"/>
+                <EventSetter Event="ContextMenuOpening" Handler="SectionContextMenuOpening"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="SectionRow" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="9" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SectionRow" Property="Background" Value="{StaticResource SubtleSurface}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="SectionRow" Property="Background" Value="{StaticResource AccentSoft}"/><Setter Property="Foreground" Value="{StaticResource Accent}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SectionRow" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+              </Style></ListBox.ItemContainerStyle>
+              <ListBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="&#xE8F1;" FontFamily="Segoe Fluent Icons" FontSize="13" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/><TextBlock Grid.Column="2" Text="{Binding PageCount}" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="8,0,0,0" VerticalAlignment="Center"/></Grid></DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <Border Grid.Row="2" Margin="12,8,4,0" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Padding="4,4,0,0">
+              <DockPanel>
+                <Button x:Name="PageActionsButton" Style="{StaticResource IconButton}" DockPanel.Dock="Right" Content="&#xE712;" Click="PageActionsClick" ToolTip="{loc:Loc Features.ActionsForTheSelectedPage}" AutomationProperties.Name="{loc:Loc Features.Command.page-actions.Name}"/>
+                <Button x:Name="ManagePagesButton" Style="{StaticResource IconButton}" DockPanel.Dock="Right" Content="&#xE8A9;" Click="ManagePagesClick" ToolTip="{loc:Loc Features.ReorderMoveCopyOrDeletePages}" AutomationProperties.Name="{loc:Loc Core.CommandManagePages}"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Loc Shell.PagesHeading}" Style="{StaticResource SidebarHeading}"/>
+                  <TextBlock Text="{Binding SectionPageCountText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SectionPageCountText}" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <ListBox Grid.Row="3" x:Name="ThumbnailList" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" SelectionChanged="ThumbnailSelectionChanged"
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" Margin="6,2,4,0" AutomationProperties.Name="{loc:Loc Shell.PageThumbnails}">
+              <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+                <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,2,0,8"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="ToolTip" Value="{loc:Loc Shell.PageContextHint}"/>
                 <EventSetter Event="PreviewMouseRightButtonDown" Handler="ThumbnailRightButtonDown"/>
                 <EventSetter Event="ContextMenuOpening" Handler="PageContextMenuOpening"/>
                 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-                  <Border x:Name="ThumbSelection" BorderBrush="Transparent" BorderThickness="2" CornerRadius="10" Padding="8,8,8,6" Background="Transparent"><ContentPresenter/></Border>
+                  <Border x:Name="ThumbSelection" BorderBrush="Transparent" BorderThickness="2" CornerRadius="12" Padding="10,10,10,6" Background="Transparent"><ContentPresenter/></Border>
                   <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThumbSelection" Property="Background" Value="#EEF2EC"/></Trigger>
-                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="ThumbSelection" Property="BorderBrush" Value="{StaticResource Accent}"/><Setter TargetName="ThumbSelection" Property="Background" Value="#E7F0EA"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThumbSelection" Property="Background" Value="{StaticResource SubtleSurface}"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="ThumbSelection" Property="BorderBrush" Value="{StaticResource Accent}"/><Setter TargetName="ThumbSelection" Property="Background" Value="{StaticResource AccentSoft}"/></Trigger>
                     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ThumbSelection" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
                   </ControlTemplate.Triggers>
                 </ControlTemplate></Setter.Value></Setter>
               </Style></ListBox.ItemContainerStyle>
               <ListBox.ItemTemplate><DataTemplate><StackPanel Loaded="ThumbnailLoaded">
-                <Border Background="White" BorderBrush="#DDE3DC" BorderThickness="1" Width="128" Height="174"><Image Source="{Binding Thumbnail}" Stretch="Uniform"/></Border>
-                <TextBlock Text="{Binding Caption}" HorizontalAlignment="Center" Foreground="#52655B" FontSize="12" Margin="0,8,0,0"/>
+                <Border Background="White" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="3" Width="128" Height="174"><Image Source="{Binding Thumbnail}" Stretch="Uniform"/></Border>
+                <TextBlock Text="{Binding Caption}" HorizontalAlignment="Center" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,6,0,0"/>
               </StackPanel></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
-            <Button AutomationProperties.Name="{loc:Loc Shell.AddPage}" Click="AddPageClick" Grid.Row="3" Margin="22,6,22,10" Background="White" BorderThickness="1" BorderBrush="#DDE3DC" Foreground="{StaticResource Accent}" Style="{StaticResource SecondaryButton}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="13" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.AddPage}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+            <Button AutomationProperties.Name="{loc:Loc Shell.AddPage}" Click="AddPageClick" Grid.Row="4" Margin="12,6,12,12" HorizontalAlignment="Stretch" Foreground="{StaticResource Accent}" Style="{StaticResource SecondaryButton}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.AddPage}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
           </Grid>
-          <Grid x:Name="NotebooksPanel" Grid.Row="1" Visibility="Collapsed" Margin="12,0">
-            <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/><RowDefinition Height="60"/></Grid.RowDefinitions>
-            <Grid Margin="0,0,0,10">
-              <TextBox x:Name="LibrarySearch" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="{loc:Loc Shell.SearchTitleCategory}" AutomationProperties.Name="{loc:Loc Shell.SearchNotebooks}" Padding="32,8,46,8" Background="White"/>
-              <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons" Foreground="#65736D" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-              <TextBlock Text="{loc:Loc Shell.FindNotebook}" Foreground="#65736D" Margin="34,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-              <Button Style="{StaticResource IconButton}" x:Name="ClearSidebarSearchButton" Click="ClearSearchClick" Content="&#xE711;" FontFamily="Segoe Fluent Icons" FontSize="12" Width="44" Margin="0,0,1,0" HorizontalAlignment="Right" ToolTip="{loc:Loc Shell.ClearSearch}" AutomationProperties.Name="{loc:Loc Shell.ClearSearch}" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}"/>
+          <Grid x:Name="NotebooksPanel" Grid.Row="1" Visibility="Collapsed" Margin="12,4,12,0">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid Margin="0,0,0,8">
+              <TextBox x:Name="LibrarySearch" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="{loc:Loc Shell.SearchTitleCategory}" AutomationProperties.Name="{loc:Loc Shell.SearchNotebooks}" Padding="32,8,46,8"/>
+              <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="13" Foreground="{StaticResource MutedInk}" Margin="12,0,0,0" IsHitTestVisible="False"/>
+              <TextBlock Text="{loc:Loc Shell.FindNotebook}" Foreground="{StaticResource MutedInk}" Margin="34,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+              <Button Style="{StaticResource IconButton}" x:Name="ClearSidebarSearchButton" Click="ClearSearchClick" Content="&#xE711;" FontSize="11" Margin="0,0,1,0" HorizontalAlignment="Right" ToolTip="{loc:Loc Shell.ClearSearch}" AutomationProperties.Name="{loc:Loc Shell.ClearSearch}" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}"/>
             </Grid>
             <ListBox Grid.Row="1" ItemsSource="{Binding Notebooks}" x:Name="NotebookList" SelectionChanged="NotebookSelectionChanged" AutomationProperties.Name="{loc:Loc Shell.Notebooks}">
               <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,8"/>
-                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="NoteRow" CornerRadius="8" Padding="9,11" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NoteRow" Property="Background" Value="#EEF2EC"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="NoteRow" Property="Background" Value="#E7F0EA"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NoteRow" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,4"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="NoteRow" CornerRadius="10" Padding="8" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NoteRow" Property="Background" Value="{StaticResource SubtleSurface}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="NoteRow" Property="Background" Value="{StaticResource AccentSoft}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NoteRow" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
               </Style></ListBox.ItemContainerStyle>
               <ListBox.ItemTemplate><DataTemplate><Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="45"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Width="35" Height="47" Background="#3B6656" CornerRadius="2,5,5,2" HorizontalAlignment="Left"><Grid><Border Width="4" HorizontalAlignment="Left" Background="#2A4E40"/><StackPanel Margin="10,12,7,0"><Rectangle Height="2" Fill="#DDE6F6"/><Rectangle Height="2" Fill="#B7C7DF" Margin="0,5,7,0"/></StackPanel></Grid></Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Folder}" FontSize="11" Foreground="#65736D" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/><TextBlock Text="{loc:Format Shell.PageCount, Value={Binding PageCount}, SingularKey=Shell.SinglePageCount}" FontSize="12" Foreground="#65736D" Margin="0,3,0,0"/></StackPanel>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Width="30" Height="40" Background="{Binding DisplayCoverColor}" CornerRadius="2,5,5,2" HorizontalAlignment="Left"><Border Width="4" HorizontalAlignment="Left" Background="#26000000" CornerRadius="2,0,0,2"/></Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Folder}" FontSize="11" Foreground="{StaticResource MutedInk}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/><TextBlock Text="{loc:Format Shell.PageCount, Value={Binding PageCount}, SingularKey=Shell.SinglePageCount}" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,1,0,0"/></StackPanel>
               </Grid></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
-            <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Notebooks.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style><TextBlock Text="{loc:Loc Shell.NoMatchingNotebooks}" Foreground="#65736D" FontSize="12"/><Button x:Name="SidebarClearSearchButton" Content="{loc:Loc Shell.ClearSearch}" Click="ClearSearchClick" Foreground="{StaticResource Accent}" Margin="0,12,0,0" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}"/></StackPanel>
-            <Button AutomationProperties.Name="{loc:Loc Shell.NewNotebook}" Click="NewNoteClick" Grid.Row="2" Margin="10,6,10,10" Background="White" BorderThickness="1" BorderBrush="#DDE3DC" Foreground="{StaticResource Accent}" Style="{StaticResource SecondaryButton}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="13" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.NewNotebook}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+            <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Notebooks.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style><TextBlock Text="{loc:Loc Shell.NoMatchingNotebooks}" Foreground="{StaticResource MutedInk}" FontSize="12" HorizontalAlignment="Center"/><Button x:Name="SidebarClearSearchButton" Content="{loc:Loc Shell.ClearSearch}" Click="ClearSearchClick" Foreground="{StaticResource Accent}" Margin="0,12,0,0" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}"/></StackPanel>
+            <Button AutomationProperties.Name="{loc:Loc Shell.NewNotebook}" Click="NewNoteClick" Grid.Row="2" Margin="0,6,0,12" HorizontalAlignment="Stretch" Foreground="{StaticResource Accent}" Style="{StaticResource SecondaryButton}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.NewNotebook}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
           </Grid>
-          <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons" Foreground="#65736D" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.OfflineWorkspace}" Foreground="#65736D" FontSize="12" Margin="8,0,0,0"/></StackPanel>
         </Grid>
       </Border>
       <Grid Grid.Column="1">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Border x:Name="WritingHeader" Background="White" BorderBrush="#DDE3DC" BorderThickness="0,0,0,1" IsEnabled="{Binding CanInteract}">
-          <StackPanel>
-          <Grid Margin="12,0" Height="72">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="108"/></Grid.ColumnDefinitions>
-            <Button Style="{StaticResource IconButton}" Content="&#xE8A0;" Click="ToggleSidebarClick" FontFamily="Segoe Fluent Icons" FontSize="18" ToolTip="{loc:Loc Shell.SidebarToggleHint}" AutomationProperties.Name="{loc:Loc Shell.SidebarToggle}"/>
-            <StackPanel x:Name="WritingTools" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Button x:Name="PenButton" Tag="Pen" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.PenPressureHint}" AutomationProperties.Name="{loc:Loc Shell.Pen}"><StackPanel><Path Data="M16,2 L22,8 10,20 3,22 5,15 Z M5,15 L10,20 M14,4 L20,10" Style="{StaticResource ToolIcon}"/><TextBlock Text="{loc:Loc Shell.Pen}" Style="{StaticResource ToolLabel}"/></StackPanel></Button>
-<Button x:Name="HighlighterButton" Width="80" Tag="Highlighter" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.HighlighterHint}" AutomationProperties.Name="{loc:Loc Shell.Highlighter}"><StackPanel><Path Data="M12,3 L21,8 14,19 5,14 Z M7,15 L5,19 10,21 12,18 M3,23 L13,23 M10,6 L18,11" Style="{StaticResource ToolIcon}"/><TextBlock Text="{loc:Loc Shell.Highlighter}" Style="{StaticResource ToolLabel}"/></StackPanel></Button>
-<Button x:Name="EraserButton" Tag="PointEraser" Style="{StaticResource ToolButton}" Click="EraserToolClick" ToolTip="{loc:Loc Shell.PixelEraserHint}" AutomationProperties.Name="{loc:Loc Shell.Eraser}"><StackPanel><Path Data="M13,3 Q14,2 15,3 L22,10 Q23,11 22,12 L12,22 7,22 2,17 Q1,16 2,15 Z M7,10 L17,17 M12,22 L23,22" Style="{StaticResource ToolIcon}"/><TextBlock x:Name="EraserModeLabel" Text="{loc:Loc Shell.Eraser}" Style="{StaticResource ToolLabel}"/></StackPanel><Button.ContextMenu><ContextMenu><MenuItem Header="{loc:Loc Shell.PixelEraser}" Click="EraserMenuClick" Tag="PointEraser"/><MenuItem Header="{loc:Loc Shell.StrokeEraser}" Click="EraserMenuClick" Tag="StrokeEraser"/></ContextMenu></Button.ContextMenu></Button>
-<Button x:Name="LassoButton" Tag="Lasso" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.LassoClipboardHint}" AutomationProperties.Name="{loc:Loc Shell.Lasso}"><StackPanel><Path Data="M8,20 C-1,17 0,4 12,3 C24,1 27,16 15,20 C8,23 4,21 6,17 C8,13 12,21 8,25" Style="{StaticResource ToolIcon}"/><TextBlock Text="{loc:Loc Shell.Lasso}" Style="{StaticResource ToolLabel}"/></StackPanel><Button.ContextMenu><ContextMenu><MenuItem Header="{loc:Loc Shell.CopySelection}" InputGestureText="Ctrl+C" Click="CopyInkClick"/><MenuItem Header="{loc:Loc Shell.CutSelection}" InputGestureText="Ctrl+X" Click="CutInkClick"/><MenuItem Header="{loc:Loc Shell.Paste}" InputGestureText="Ctrl+V" Click="PasteContentClick"/></ContextMenu></Button.ContextMenu></Button>
-<Button x:Name="TypeButton" Tag="Text" Style="{StaticResource ToolButton}" Click="TypeClick" ToolTip="{loc:Loc Shell.TypeHint}" AutomationProperties.Name="{loc:Loc Shell.Type}"><StackPanel><Path Data="M3,7 L3,3 23,3 23,7 M13,3 L13,23 M8,23 L18,23" Style="{StaticResource ToolIcon}"/><TextBlock Text="{loc:Loc Shell.Type}" Style="{StaticResource ToolLabel}"/></StackPanel></Button>
-<Button x:Name="SelectButton" Tag="Select" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.SelectHint}" AutomationProperties.Name="{loc:Loc Shell.Select}"><StackPanel><Path Data="M4,2 L4,21 9,16 13,24 17,22 13,14 21,13 Z" Style="{StaticResource ToolIcon}"/><TextBlock Text="{loc:Loc Shell.Select}" Style="{StaticResource ToolLabel}"/></StackPanel></Button>
-              <Border Width="1" Height="28" Background="#DDE3DC" Margin="7,0"/>
-              <Button Style="{StaticResource SecondaryButton}" x:Name="PenSettingsButton" Click="PenSettingsClick" ToolTip="{loc:Loc Features.PenSettingsColorThicknessAndSavedPens}" AutomationProperties.Name="{loc:Loc Features.PenSettings}" Padding="10,6" Background="#F0F3ED">
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="{loc:Loc Features.PenSettings}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,4,4"/>
-                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><Ellipse x:Name="CurrentColor" Width="16" Height="16" Fill="#25334A"/><TextBlock x:Name="CurrentWidth" Text="2.5" Margin="8,0,5,0" FontSize="12" VerticalAlignment="Center"/><TextBlock Text="mm" FontSize="11" Foreground="#65736D" VerticalAlignment="Center"/><TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="10" Foreground="#65736D" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
-                </StackPanel>
-              </Button>
-            </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-              <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Content="&#xE7A7;" Click="UndoClick" FontFamily="Segoe Fluent Icons" FontSize="18" IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc Shell.UndoHint}" AutomationProperties.Name="{loc:Loc Shell.Undo}"/>
-              <Button x:Name="RedoButton" Style="{StaticResource IconButton}" Content="&#xE7A6;" Click="RedoClick" FontFamily="Segoe Fluent Icons" FontSize="18" IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc Shell.RedoHint}" AutomationProperties.Name="{loc:Loc Shell.Redo}"/>
-            </StackPanel>
-          </Grid>
-          <DockPanel x:Name="FavouriteToolbar" Margin="16,0,16,8" Height="44">
-            <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Shell.ManagePens}" Click="ManagePresetsClick" DockPanel.Dock="Right" FontSize="12" ToolTip="{loc:Loc Shell.ManagePensHint}" AutomationProperties.Name="{loc:Loc Shell.ManagePresets}"/>
-            <Button x:Name="PreferencesRetryButton" Content="{loc:Loc Shell.SettingsWarning}" Click="RetryPreferencesClick" DockPanel.Dock="Right" Visibility="Collapsed" Foreground="#BE563D"/>
-            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly">
-              <StackPanel x:Name="FavouritePresets" Orientation="Horizontal"/>
-            </ScrollViewer>
-          </DockPanel>
-          <StackPanel InputMethod.IsInputMethodEnabled="False" x:Name="TextToolbar" Visibility="Collapsed" Margin="14,0,14,8">
+        <!-- Contextual rows appear only while they apply (text formatting, resume hints). -->
+        <StackPanel x:Name="WritingHeader" IsEnabled="{Binding CanInteract}">
+          <Border x:Name="TextToolbarCard" Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1" Visibility="{Binding Visibility, ElementName=TextToolbar}">
+          <StackPanel InputMethod.IsInputMethodEnabled="False" x:Name="TextToolbar" Visibility="Collapsed" Margin="12,6,12,6">
             <WrapPanel>
-              <Button x:Name="TextFormattingBackButton" Content="{loc:Loc Features.Pens}" Click="HideTextFormattingClick" Style="{StaticResource SecondaryButton}" FontSize="12" Padding="8,6" Margin="2,0" ToolTip="{loc:Loc Features.ReturnToPenTools}" AutomationProperties.Name="{loc:Loc Features.BackToPens}"/>
-              <Button x:Name="AddTextBoxButton" Click="AddTextBoxClick" Focusable="False" FontSize="12" Padding="8,6" ToolTip="{loc:Loc Shell.AddTextBoxHint}" AutomationProperties.Name="{loc:Loc Shell.AddTextBox}" Style="{StaticResource SecondaryButton}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="13" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.TextBox}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
-              <ComboBox x:Name="TextFontPicker" Width="146" Margin="2,0" IsEditable="True" IsReadOnly="True" DropDownClosed="TextFontChanged" LostKeyboardFocus="TextPickerLostFocus" PreviewGotKeyboardFocus="TextPickerGotFocus" PreviewKeyDown="TextPickerKeyDown" Text="Segoe UI" ToolTip="{loc:Loc Shell.FontFamily}" AutomationProperties.Name="{loc:Loc Shell.TextFont}">
+              <Button x:Name="TextFormattingBackButton" Click="HideTextFormattingClick" FontSize="12" Padding="10,6" ToolTip="{loc:Loc Features.ReturnToPenTools}" AutomationProperties.Name="{loc:Loc Features.BackToPens}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72B;" Style="{StaticResource Glyph}" FontSize="12"/><TextBlock Text="{loc:Loc Features.Pens}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <Border Style="{StaticResource BarDivider}"/>
+              <Button x:Name="AddTextBoxButton" Click="AddTextBoxClick" Focusable="False" FontSize="12" Padding="10,6" ToolTip="{loc:Loc Shell.AddTextBoxHint}" AutomationProperties.Name="{loc:Loc Shell.AddTextBox}" Style="{StaticResource TonalButton}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="12"/><TextBlock Text="{loc:Loc Shell.TextBox}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <ComboBox x:Name="TextFontPicker" Width="160" Margin="4,0" IsEditable="True" IsReadOnly="True" DropDownClosed="TextFontChanged" LostKeyboardFocus="TextPickerLostFocus" PreviewGotKeyboardFocus="TextPickerGotFocus" PreviewKeyDown="TextPickerKeyDown" Text="Segoe UI" ToolTip="{loc:Loc Shell.FontFamily}" AutomationProperties.Name="{loc:Loc Shell.TextFont}">
                 <ComboBoxItem Content="Segoe UI"/><ComboBoxItem Content="Arial"/><ComboBoxItem Content="Calibri"/><ComboBoxItem Content="Microsoft JhengHei"/><ComboBoxItem Content="Consolas"/><ComboBoxItem Content="Times New Roman"/>
               </ComboBox>
-              <ComboBox x:Name="TextSizePicker" Width="72" Margin="2,0" IsEditable="True" Text="16.5" DropDownClosed="TextSizeChanged" LostKeyboardFocus="TextPickerLostFocus" PreviewGotKeyboardFocus="TextPickerGotFocus" PreviewKeyDown="TextPickerKeyDown" ToolTip="{loc:Loc Shell.TextSizeHint}" AutomationProperties.Name="{loc:Loc Shell.TextSize}">
+              <ComboBox x:Name="TextSizePicker" Width="84" Margin="2,0" IsEditable="True" Text="16.5" DropDownClosed="TextSizeChanged" LostKeyboardFocus="TextPickerLostFocus" PreviewGotKeyboardFocus="TextPickerGotFocus" PreviewKeyDown="TextPickerKeyDown" ToolTip="{loc:Loc Shell.TextSizeHint}" AutomationProperties.Name="{loc:Loc Shell.TextSize}">
                 <ComboBoxItem Content="10"/><ComboBoxItem Content="12"/><ComboBoxItem Content="14"/><ComboBoxItem Content="16.5"/><ComboBoxItem Content="18"/><ComboBoxItem Content="24"/><ComboBoxItem Content="32"/><ComboBoxItem Content="48"/>
               </ComboBox>
-              <Button Style="{StaticResource SecondaryButton}" x:Name="TextBoldButton" Content="B" FontWeight="Bold" Click="TextBoldClick" Focusable="False" Width="44" Padding="4" Margin="2,0" ToolTip="{loc:Loc Shell.BoldHint}" AutomationProperties.Name="{loc:Loc Shell.BoldText}"/>
-              <Button Style="{StaticResource SecondaryButton}" x:Name="TextItalicButton" Content="I" FontStyle="Italic" Click="TextItalicClick" Focusable="False" Width="44" Padding="4" Margin="2,0" ToolTip="{loc:Loc Shell.ItalicHint}" AutomationProperties.Name="{loc:Loc Shell.ItalicText}"/>
-              <Button Style="{StaticResource SecondaryButton}" x:Name="TextColorButton" Click="TextColorClick" Focusable="False" Padding="6" Margin="2,0" FontSize="12" ToolTip="{loc:Loc Shell.TextColorHint}" AutomationProperties.Name="{loc:Loc Shell.TextColor}"><StackPanel Orientation="Horizontal"><Ellipse Width="12" Height="12" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Stroke="{StaticResource MutedInk}" StrokeThickness="0.5" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.TextColorHint}" Foreground="{StaticResource Ink}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
-              <ComboBox x:Name="TextAlignmentPicker" Width="92" Margin="2,0" DropDownClosed="TextAlignmentChanged" LostKeyboardFocus="TextPickerLostFocus" PreviewGotKeyboardFocus="TextPickerGotFocus" PreviewKeyDown="TextPickerKeyDown" SelectedIndex="0" ToolTip="{loc:Loc Shell.TextAlignmentHint}" AutomationProperties.Name="{loc:Loc Shell.TextAlignment}"><ComboBoxItem Content="{loc:Loc Controls.Extend.Side.Left}"/><ComboBoxItem Content="{loc:Loc Controls.VisualSearch.NotePosition.Center}"/><ComboBoxItem Content="{loc:Loc Controls.Extend.Side.Right}"/></ComboBox>
-              <Button x:Name="TextBulletsButton" Content="{loc:Loc Shell.BulletListShort}" Click="TextBulletsClick" Focusable="False" FontSize="12" Padding="6" Margin="2,0" ToolTip="{loc:Loc Shell.BulletListHint}" AutomationProperties.Name="{loc:Loc Shell.BulletList}"/>
-              <Button x:Name="TextNumbersButton" Content="{loc:Loc Shell.NumberedListShort}" Click="TextNumberingClick" Focusable="False" FontSize="12" Padding="6" Margin="2,0" ToolTip="{loc:Loc Shell.NumberedListHint}" AutomationProperties.Name="{loc:Loc Shell.NumberedList}"/>
+              <Button x:Name="TextBoldButton" Content="B" FontWeight="Bold" FontSize="14" Click="TextBoldClick" Focusable="False" Width="44" Padding="0" Margin="4,0,1,0" ToolTip="{loc:Loc Shell.BoldHint}" AutomationProperties.Name="{loc:Loc Shell.BoldText}"/>
+              <Button x:Name="TextItalicButton" Content="I" FontStyle="Italic" FontSize="14" Click="TextItalicClick" Focusable="False" Width="44" Padding="0" Margin="1,0" ToolTip="{loc:Loc Shell.ItalicHint}" AutomationProperties.Name="{loc:Loc Shell.ItalicText}"/>
+              <Button x:Name="TextColorButton" Click="TextColorClick" Focusable="False" Padding="8,6" Margin="1,0" FontSize="12" ToolTip="{loc:Loc Shell.TextColorHint}" AutomationProperties.Name="{loc:Loc Shell.TextColor}"><StackPanel Orientation="Horizontal"><Ellipse Width="14" Height="14" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Stroke="{StaticResource StrongStroke}" StrokeThickness="0.5" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.TextColorHint}" Foreground="{StaticResource Ink}" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <ComboBox x:Name="TextAlignmentPicker" Width="100" Margin="2,0" DropDownClosed="TextAlignmentChanged" LostKeyboardFocus="TextPickerLostFocus" PreviewGotKeyboardFocus="TextPickerGotFocus" PreviewKeyDown="TextPickerKeyDown" SelectedIndex="0" ToolTip="{loc:Loc Shell.TextAlignmentHint}" AutomationProperties.Name="{loc:Loc Shell.TextAlignment}"><ComboBoxItem Content="{loc:Loc Controls.Extend.Side.Left}"/><ComboBoxItem Content="{loc:Loc Controls.VisualSearch.NotePosition.Center}"/><ComboBoxItem Content="{loc:Loc Controls.Extend.Side.Right}"/></ComboBox>
+              <Button x:Name="TextBulletsButton" Content="{loc:Loc Shell.BulletListShort}" Click="TextBulletsClick" Focusable="False" FontSize="12" Padding="8,6" Margin="1,0" ToolTip="{loc:Loc Shell.BulletListHint}" AutomationProperties.Name="{loc:Loc Shell.BulletList}"/>
+              <Button x:Name="TextNumbersButton" Content="{loc:Loc Shell.NumberedListShort}" Click="TextNumberingClick" Focusable="False" FontSize="12" Padding="8,6" Margin="1,0" ToolTip="{loc:Loc Shell.NumberedListHint}" AutomationProperties.Name="{loc:Loc Shell.NumberedList}"/>
+              <Button x:Name="ContinueTextButton" Content="{loc:Loc Features.Command.continue-text.Name}" Click="ContinueTextOnNextPageClick" Visibility="Collapsed" FontSize="12" Padding="8,6" MinHeight="44"/>
             </WrapPanel>
-            <TextBlock x:Name="TextSelectionHint" Text="{loc:Loc Features.SelectATextBoxToFormatItOr}" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="6,7,4,0" AutomationProperties.LiveSetting="Polite"/>
-            <Button x:Name="ContinueTextButton" Content="{loc:Loc Features.Command.continue-text.Name}" Click="ContinueTextOnNextPageClick" Visibility="Collapsed" HorizontalAlignment="Left" MinHeight="44"/><TextBlock x:Name="TypingHint" Text="{loc:Loc Shell.TypingHintInitial}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="6,7,4,0"/>
+            <TextBlock x:Name="TextSelectionHint" Text="{loc:Loc Features.SelectATextBoxToFormatItOr}" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="8,4,4,0" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock x:Name="TypingHint" Text="{loc:Loc Shell.TypingHintInitial}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="8,4,4,0"/>
           </StackPanel>
-          <Button x:Name="ResumeThinkingButton" Click="ResumeStudyClick" Visibility="{Binding HasResumeHints, Converter={StaticResource BoolVisibility}}" MinHeight="44" HorizontalContentAlignment="Left" Margin="16,0,16,8" Background="{StaticResource AccentSoft}" ToolTip="{Binding ResumeSummary}" AutomationProperties.Name="{loc:Loc Shell.ResumeThinking}"><TextBlock Text="{Binding ResumeSummary}" TextTrimming="CharacterEllipsis"/></Button>
-          </StackPanel>
-        </Border>
+          </Border>
+          <Button x:Name="ResumeThinkingButton" Click="ResumeStudyClick" Visibility="{Binding HasResumeHints, Converter={StaticResource BoolVisibility}}" MinHeight="44" HorizontalContentAlignment="Left" Margin="12,8,12,0" Style="{StaticResource TonalButton}" ToolTip="{Binding ResumeSummary}" AutomationProperties.Name="{loc:Loc Shell.ResumeThinking}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" Style="{StaticResource Glyph}" FontSize="14"/><TextBlock Text="{Binding ResumeSummary}" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+        </StackPanel>
         <Grid x:Name="EditingSurface" Grid.Row="1">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <ContentControl x:Name="ReferenceHost" Width="400" MaxWidth="600" Visibility="Collapsed" IsEnabled="{Binding CanInteract}"/>
-        <Grid Grid.Column="1" x:Name="Viewport" PreviewStylusDown="ViewportStylusDown" PreviewStylusUp="ViewportStylusUp" Background="#ECEEE8" PreviewTouchDown="ViewportTouchDown" PreviewTouchMove="ViewportTouchMove" PreviewTouchUp="ViewportTouchUp" LostTouchCapture="ViewportLostTouch" PreviewMouseWheel="ViewportMouseWheel" PreviewMouseLeftButtonDown="ViewportPanDown" PreviewMouseMove="ViewportPanMove" PreviewMouseLeftButtonUp="ViewportPanUp">
+        <Grid Grid.Column="1" x:Name="Viewport" PreviewStylusDown="ViewportStylusDown" PreviewStylusUp="ViewportStylusUp" Background="{StaticResource Workspace}" PreviewTouchDown="ViewportTouchDown" PreviewTouchMove="ViewportTouchMove" PreviewTouchUp="ViewportTouchUp" LostTouchCapture="ViewportLostTouch" PreviewMouseWheel="ViewportMouseWheel" PreviewMouseLeftButtonDown="ViewportPanDown" PreviewMouseMove="ViewportPanMove" PreviewMouseLeftButtonUp="ViewportPanUp">
           <ListBox InputMethod.IsInputMethodEnabled="False" x:Name="PageList" RequestBringIntoView="PageListRequestBringIntoView" PreviewKeyDown="PageLayoutKeyDown" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="True" ScrollViewer.PanningMode="None" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.CacheLength="1,1" Padding="36,28" Background="Transparent" SelectionChanged="PageSelectionChanged" AutomationProperties.Name="{loc:Loc Shell.ContinuousPages}">
             <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,28"/><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
@@ -224,32 +246,37 @@
           </ListBox>
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="450" Margin="24">
             <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Pages.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-            <TextBlock Text="{Binding SelectedSectionTitle}" TextTrimming="CharacterEllipsis" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-            <TextBlock Text="{loc:Loc Shell.EmptySectionHint}" Foreground="#65736D" Margin="0,12,0,24" TextWrapping="Wrap" TextAlignment="Center"/>
-            <Button x:Name="EmptySectionAddPageButton" AutomationProperties.Name="{loc:Loc Shell.AddPage}" Click="AddPageClick" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="13" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.AddPage}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+            <Border Width="64" Height="64" Background="{StaticResource Surface}" CornerRadius="20" HorizontalAlignment="Center" Margin="0,0,0,18"><TextBlock Text="&#xE7C3;" Style="{StaticResource Glyph}" FontSize="26" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border>
+            <TextBlock Text="{Binding SelectedSectionTitle}" TextTrimming="CharacterEllipsis" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            <TextBlock Text="{loc:Loc Shell.EmptySectionHint}" Foreground="{StaticResource MutedInk}" Margin="0,10,0,22" TextWrapping="Wrap" TextAlignment="Center"/>
+            <Button x:Name="EmptySectionAddPageButton" AutomationProperties.Name="{loc:Loc Shell.AddPage}" Click="AddPageClick" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.AddPage}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
           </StackPanel>
-
         </Grid>
         </Grid>
-        <Border x:Name="EditorFooter" Grid.Row="2" Height="48" Background="#FAFBF8" BorderBrush="#DDE3DC" BorderThickness="0,1,0,0" IsEnabled="{Binding CanInteract}">
-          <Grid Margin="12,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <Button Content="{Binding CurrentPageText}" Click="GoToPageClick" Foreground="#52655B" FontSize="12" ToolTip="{loc:Loc Shell.GoToPageHint}"/>
-            <Grid Grid.Column="1" VerticalAlignment="Center" Margin="14,0,4,0">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <!-- Status bar: where you are on the left, how you are looking at it on the right. -->
+        <Border x:Name="EditorFooter" Grid.Row="2" Background="{StaticResource ChromeSurface}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" IsEnabled="{Binding CanInteract}">
+          <Grid Margin="6,2"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Button Content="{Binding CurrentPageText}" Click="GoToPageClick" Style="{StaticResource StatusButton}" Foreground="{StaticResource Ink}" ToolTip="{loc:Loc Shell.GoToPageHint}"/>
+            <Grid Grid.Column="1" VerticalAlignment="Center" Margin="8,0,4,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <TextBlock x:Name="ToolStatus" Text="{loc:Loc Shell.ToolStatusDefault}" Visibility="Collapsed"/>
               <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="12" AutomationProperties.LiveSetting="Polite"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource MutedInk}"/><Style.Triggers><DataTrigger Binding="{Binding HasSaveError}" Value="True"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{StaticResource Danger}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style><TextBlock.ToolTip><StackPanel><TextBlock Text="{Binding Status}"/><TextBlock Text="{Binding Text, ElementName=ToolStatus}" Margin="0,6,0,0"/></StackPanel></TextBlock.ToolTip></TextBlock>
-              <Button Grid.Column="1" Content="{loc:Loc Shell.RetrySave}" Click="RetrySaveClick" Visibility="{Binding HasSaveError, Converter={StaticResource BoolVisibility}}" Padding="8,0" Foreground="#BE563D"/>
+              <Button Grid.Column="1" Content="{loc:Loc Shell.RetrySave}" Click="RetrySaveClick" Visibility="{Binding HasSaveError, Converter={StaticResource BoolVisibility}}" Style="{StaticResource StatusButton}" Foreground="{StaticResource Danger}"/>
+              <Button x:Name="PreferencesRetryButton" Grid.Column="2" Content="{loc:Loc Shell.SettingsWarning}" Click="RetryPreferencesClick" Visibility="Collapsed" Style="{StaticResource StatusButton}" Foreground="{StaticResource Warning}"/>
             </Grid>
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-              <Button x:Name="EditorGuardButton" Content="{loc:Loc Shell.Guard}" Visibility="Collapsed" Click="WorkspaceSettingsClick" MinHeight="44" FontSize="12" AutomationProperties.Name="{loc:Loc Shell.GuardSettings}"/>
-              <Button x:Name="ZoomOutButton" Style="{StaticResource IconButton}" Content="&#xE738;" Click="ZoomOutClick" ToolTip="{loc:Loc Shell.ZoomOut}" AutomationProperties.Name="{loc:Loc Shell.ZoomOut}"/>
-              <Button Content="{Binding ZoomLabel}" Click="MoreClick" ToolTip="{loc:Loc Shell.ZoomOptionsHint}" AutomationProperties.Name="{loc:Loc Shell.ZoomOptions}" FontSize="12" Width="62"><Button.ContextMenu><ContextMenu><MenuItem x:Name="FitPageMenuItem" Header="{loc:Loc Shell.FitPage}" Click="FitPageClick" /><MenuItem Header="{loc:Loc Shell.FitWidth}" Click="FitWidthClick" /><MenuItem Header="{loc:Loc Shell.ActualSize}" Click="ActualSizeClick" /><Separator/><MenuItem x:Name="SinglePageMenuItem" Header="{loc:Loc Shell.SinglePage}" IsCheckable="True" IsChecked="True" Click="SinglePageClick"/><MenuItem x:Name="TwoPagesMenuItem" Header="{loc:Loc Shell.TwoPages}" IsCheckable="True" Click="TwoPagesClick"/></ContextMenu></Button.ContextMenu></Button>
-              <Button x:Name="ZoomInButton" Style="{StaticResource IconButton}" Content="&#xE710;" Click="ZoomInClick" ToolTip="{loc:Loc Shell.ZoomIn}" AutomationProperties.Name="{loc:Loc Shell.ZoomIn}"/>
-              <Button x:Name="FitPageButton" Content="{loc:Loc Shell.FitPage}" Click="FitPageClick" FontSize="12" Foreground="#52655B" ToolTip="{loc:Loc Shell.FitPageHint}"/>
-              <Button x:Name="FitWidthButton" Content="{loc:Loc Shell.FitWidth}" Click="FitWidthClick" FontSize="12" Foreground="#52655B" ToolTip="{loc:Loc Shell.FitWidthHint}"/>
-              <Border Width="1" Height="18" Background="#DDE3DC" Margin="8,0"/>
-              <Button x:Name="PaperOnlyButton" Style="{StaticResource IconButton}" Content="&#xE8A7;" Click="PaperOnlyClick" FontFamily="Segoe Fluent Icons" FontSize="18" ToolTip="{loc:Loc Shell.PaperOnlyHint}" AutomationProperties.Name="{loc:Loc Shell.PaperOnlyMode}"/>
-              <Button Style="{StaticResource IconButton}" Content="&#xE740;" Click="FocusClick" x:Name="FocusButton" FontFamily="Segoe Fluent Icons" FontSize="18" ToolTip="{loc:Loc Shell.FocusModeHint}" AutomationProperties.Name="{loc:Loc Shell.FocusMode}"/>
+              <Button x:Name="EditorGuardButton" Content="{loc:Loc Shell.Guard}" Visibility="Collapsed" Click="WorkspaceSettingsClick" Style="{StaticResource StatusButton}" AutomationProperties.Name="{loc:Loc Shell.GuardSettings}"/>
+              <Button x:Name="ReferenceViewButton" Style="{StaticResource IconButton}" Content="&#xE8A1;" Click="ShowReferenceClick" ToolTip="{loc:Loc Features.OpenAPageBesideYourWritingAsA}" AutomationProperties.Name="{loc:Loc Features.Command.reference-view.Name}"/>
+              <Button x:Name="TwoPagesButton" Style="{StaticResource IconButton}" Content="&#xE736;" Click="ToggleTwoPagesClick" ToolTip="{loc:Loc Features.SwitchBetweenSinglePageAndEditableTwoPage}" AutomationProperties.Name="{loc:Loc Features.Command.two-pages.Name}"/>
+              <Border Style="{StaticResource BarDivider}" Height="20"/>
+              <Button x:Name="ZoomOutButton" Style="{StaticResource IconButton}" Content="&#xE738;" FontSize="13" Click="ZoomOutClick" ToolTip="{loc:Loc Shell.ZoomOut}" AutomationProperties.Name="{loc:Loc Shell.ZoomOut}"/>
+              <Button Content="{Binding ZoomLabel}" Click="MoreClick" Style="{StaticResource StatusButton}" Foreground="{StaticResource Ink}" Width="60" Padding="4,6" ToolTip="{loc:Loc Shell.ZoomOptionsHint}" AutomationProperties.Name="{loc:Loc Shell.ZoomOptions}"><Button.ContextMenu><ContextMenu><MenuItem x:Name="FitPageMenuItem" Header="{loc:Loc Shell.FitPage}" Click="FitPageClick" /><MenuItem Header="{loc:Loc Shell.FitWidth}" Click="FitWidthClick" /><MenuItem Header="{loc:Loc Shell.ActualSize}" Click="ActualSizeClick" /><Separator/><MenuItem x:Name="SinglePageMenuItem" Header="{loc:Loc Shell.SinglePage}" IsCheckable="True" IsChecked="True" Click="SinglePageClick"/><MenuItem x:Name="TwoPagesMenuItem" Header="{loc:Loc Shell.TwoPages}" IsCheckable="True" Click="TwoPagesClick"/></ContextMenu></Button.ContextMenu></Button>
+              <Button x:Name="ZoomInButton" Style="{StaticResource IconButton}" Content="&#xE710;" FontSize="13" Click="ZoomInClick" ToolTip="{loc:Loc Shell.ZoomIn}" AutomationProperties.Name="{loc:Loc Shell.ZoomIn}"/>
+              <Button x:Name="FitPageButton" Content="{loc:Loc Shell.FitPage}" Click="FitPageClick" Style="{StaticResource StatusButton}" ToolTip="{loc:Loc Shell.FitPageHint}"/>
+              <Button x:Name="FitWidthButton" Content="{loc:Loc Shell.FitWidth}" Click="FitWidthClick" Style="{StaticResource StatusButton}" ToolTip="{loc:Loc Shell.FitWidthHint}"/>
+              <Border Style="{StaticResource BarDivider}" Height="20"/>
+              <Button x:Name="PaperOnlyButton" Style="{StaticResource IconButton}" Content="&#xE890;" Click="PaperOnlyClick" ToolTip="{loc:Loc Shell.PaperOnlyHint}" AutomationProperties.Name="{loc:Loc Shell.PaperOnlyMode}"/>
+              <Button Style="{StaticResource IconButton}" Content="&#xE740;" Click="FocusClick" x:Name="FocusButton" ToolTip="{loc:Loc Shell.FocusModeHint}" AutomationProperties.Name="{loc:Loc Shell.FocusMode}"/>
             </StackPanel>
           </Grid>
         </Border>
@@ -257,33 +284,30 @@
     </Grid>
     <!-- Keep tool input outside the paper viewport's pen and touch routes. -->
     <Border x:Name="FocusToolbar" Grid.RowSpan="2" Panel.ZIndex="20" Visibility="Collapsed"
-            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,18,14,80" Padding="7"
-            Background="White" BorderBrush="#DDE3DC" BorderThickness="1" CornerRadius="14"
+            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,18,14,80" Padding="8"
+            Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="18" Effect="{StaticResource CardShadow}"
             AutomationProperties.Name="{loc:Loc Shell.FocusWritingTools}">
-      <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.12" Color="#445B50"/></Border.Effect>
-      <StackPanel x:Name="FocusWritingTools" Width="208">
+      <StackPanel x:Name="FocusWritingTools" Width="192">
         <StackPanel x:Name="FocusPresetPanel" Orientation="Horizontal" HorizontalAlignment="Center"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button Style="{StaticResource FocusToolButton}" Content="T" Tag="Text" Click="TypeClick" ToolTip="{loc:Loc Shell.FocusTypeHint}" AutomationProperties.Name="{loc:Loc Shell.FocusType}"/>
-          <Button Style="{StaticResource FocusToolButton}" Content="↖" Tag="Select" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusSelectHint}" AutomationProperties.Name="{loc:Loc Shell.FocusSelect}"/>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
           <Button x:Name="FocusPenButton" Tag="Pen" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusPenHint}" AutomationProperties.Name="{loc:Loc Shell.FocusPen}"><Path Data="M16,2 L22,8 10,20 3,22 5,15 Z M5,15 L10,20 M14,4 L20,10" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusHighlighterButton" Tag="Highlighter" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.HighlighterHint}" AutomationProperties.Name="{loc:Loc Shell.FocusHighlighter}"><Path Data="M12,3 L21,8 14,19 5,14 Z M7,15 L5,19 10,21 12,18 M3,23 L13,23 M10,6 L18,11" Style="{StaticResource ToolIcon}"/></Button>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button x:Name="FocusEraserButton" Tag="PointEraser" Style="{StaticResource FocusToolButton}" Click="EraserToolClick" ToolTip="{loc:Loc Shell.FocusEraserHint}" AutomationProperties.Name="{loc:Loc Shell.FocusEraser}"><Path Data="M13,3 Q14,2 15,3 L22,10 Q23,11 22,12 L12,22 7,22 2,17 Q1,16 2,15 Z M7,10 L17,17 M12,22 L23,22" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusLassoButton" Tag="Lasso" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusLassoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusLasso}"><Path Data="M8,20 C-1,17 0,4 12,3 C24,1 27,16 15,20 C8,23 4,21 6,17 C8,13 12,21 8,25" Style="{StaticResource ToolIcon}"/></Button>
-        <Button x:Name="FocusPenSettingsButton" Style="{StaticResource FocusToolButton}" Click="PenSettingsClick" ToolTip="{loc:Loc Shell.PenSettingsHint}" AutomationProperties.Name="{loc:Loc Shell.FocusPenSettings}">
-          <StackPanel><Ellipse Width="18" Height="18" Fill="{Binding Fill, ElementName=CurrentColor}" Stroke="#B8C2D1" StrokeThickness="0.5"/><TextBlock Text="{Binding Text, ElementName=CurrentWidth, StringFormat={}{0} mm}" FontSize="9" HorizontalAlignment="Center" Margin="0,3,0,0"/></StackPanel>
-        </Button>
-        </StackPanel>
-        <Border Height="1" Background="#DDE3DC" Margin="7,6"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-        <Button x:Name="FocusAddPageButton" Style="{StaticResource FocusToolButton}" Width="100" Padding="8,4" Click="AddPageClick" ToolTip="{loc:Loc Shell.FocusAddPageHint}" AutomationProperties.Name="{loc:Loc Shell.FocusAddPage}">
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="17" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.AddPageShort}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel>
-        </Button>
-          <Button x:Name="FocusUndoButton" Style="{StaticResource FocusToolButton}" Content="&#xE7A7;" Click="UndoClick" FontFamily="Segoe Fluent Icons" FontSize="18" IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc Shell.UndoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusUndo}"/>
-          <Button x:Name="FocusRedoButton" Style="{StaticResource FocusToolButton}" Content="&#xE7A6;" Click="RedoClick" FontFamily="Segoe Fluent Icons" FontSize="18" IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc Shell.RedoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusRedo}"/>
-        </StackPanel>
+          <Button x:Name="FocusHighlighterButton" Grid.Column="1" Tag="Highlighter" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.HighlighterHint}" AutomationProperties.Name="{loc:Loc Shell.FocusHighlighter}"><Path Data="M12,3 L21,8 14,19 5,14 Z M7,15 L5,19 10,21 12,18 M3,23 L13,23 M10,6 L18,11" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusEraserButton" Grid.Column="2" Tag="PointEraser" Style="{StaticResource FocusToolButton}" Click="EraserToolClick" ToolTip="{loc:Loc Shell.FocusEraserHint}" AutomationProperties.Name="{loc:Loc Shell.FocusEraser}"><Path Data="M13,3 Q14,2 15,3 L22,10 Q23,11 22,12 L12,22 7,22 2,17 Q1,16 2,15 Z M7,10 L17,17 M12,22 L23,22" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusLassoButton" Grid.Column="3" Tag="Lasso" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusLassoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusLasso}"><Path Data="M8,20 C-1,17 0,4 12,3 C24,1 27,16 15,20 C8,23 4,21 6,17 C8,13 12,21 8,25" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusTypeButton" Grid.Row="1" Tag="Text" Style="{StaticResource FocusToolButton}" Click="TypeClick" ToolTip="{loc:Loc Shell.FocusTypeHint}" AutomationProperties.Name="{loc:Loc Shell.FocusType}"><Path Data="M3,7 L3,3 23,3 23,7 M13,3 L13,23 M8,23 L18,23" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusSelectButton" Grid.Row="1" Grid.Column="1" Tag="Select" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusSelectHint}" AutomationProperties.Name="{loc:Loc Shell.FocusSelect}"><Path Data="M4,2 L4,21 9,16 13,24 17,22 13,14 21,13 Z" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusPenSettingsButton" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Style="{StaticResource FocusToolButton}" Width="Auto" Padding="8,0" Click="PenSettingsClick" ToolTip="{loc:Loc Shell.PenSettingsHint}" AutomationProperties.Name="{loc:Loc Shell.FocusPenSettings}">
+            <StackPanel Orientation="Horizontal"><Ellipse Width="18" Height="18" Fill="{Binding Fill, ElementName=CurrentColor}" Stroke="{StaticResource StrongStroke}" StrokeThickness="0.5" VerticalAlignment="Center"/><TextBlock Text="{Binding Text, ElementName=CurrentWidth, StringFormat={}{0} mm}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
+          </Button>
+          <Button x:Name="FocusUndoButton" Grid.Row="2" Style="{StaticResource FocusToolButton}" Content="&#xE7A7;" Click="UndoClick" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc Shell.UndoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusUndo}"/>
+          <Button x:Name="FocusRedoButton" Grid.Row="2" Grid.Column="1" Style="{StaticResource FocusToolButton}" Content="&#xE7A6;" Click="RedoClick" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc Shell.RedoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusRedo}"/>
+          <Button x:Name="FocusAddPageButton" Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Style="{StaticResource FocusToolButton}" Width="Auto" Padding="8,0" Click="AddPageClick" ToolTip="{loc:Loc Shell.FocusAddPageHint}" AutomationProperties.Name="{loc:Loc Shell.FocusAddPage}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.AddPageShort}" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0"/></StackPanel>
+          </Button>
+        </Grid>
+        <Border Height="1" Background="{StaticResource Stroke}" Margin="6,6"/>
         <UniformGrid Columns="2">
           <Button x:Name="FocusTwoPagesButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Features.Command.two-pages.Name}" Click="ToggleTwoPagesClick" ToolTip="{loc:Loc Features.SwitchBetweenSinglePageAndEditableTwoPage}" AutomationProperties.Name="{loc:Loc Features.Command.two-pages.Name}"/>
           <Button x:Name="FocusReferenceButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Controls.Reference.Title}" Click="ShowReferenceClick" ToolTip="{loc:Loc Features.OpenAPageBesideYourWritingAsA}" AutomationProperties.Name="{loc:Loc Features.Command.reference-view.Name}"/>
@@ -294,140 +318,146 @@
           <Button x:Name="FocusFullscreenButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.Fullscreen}" Click="FocusClick" ToolTip="{loc:Loc Shell.FocusModeHint}" AutomationProperties.Name="{loc:Loc Shell.Fullscreen}"/>
           <Button x:Name="ExitFocusButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.RestoreWorkspace}" Click="ExitWritingModesClick" ToolTip="{loc:Loc Shell.RestoreWorkspace}" AutomationProperties.Name="{loc:Loc Shell.RestoreWorkspace}"/>
         </UniformGrid>
-        <Button x:Name="FocusGuardButton" Style="{StaticResource FocusToolButton}" Content="{loc:Loc Shell.Guard}" Visibility="Collapsed" Click="WorkspaceSettingsClick" FontSize="11" AutomationProperties.Name="{loc:Loc Shell.GuardSettings}"/>
+        <Button x:Name="FocusGuardButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.Guard}" Visibility="Collapsed" Click="WorkspaceSettingsClick" AutomationProperties.Name="{loc:Loc Shell.GuardSettings}"/>
       </StackPanel>
     </Border>
     <Button x:Name="FloatingToolsButton" Grid.RowSpan="2" Panel.ZIndex="21" Visibility="Collapsed" Style="{StaticResource FloatingCircleButton}"
-            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18" Click="FloatingToolsClick" FontFamily="Segoe Fluent Icons" FontSize="22"
+            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18" Click="FloatingToolsClick" FontSize="20"
             Content="&#xE713;" ToolTip="{loc:Loc Shell.ShowFloatingTools}" AutomationProperties.Name="{loc:Loc Shell.ShowFloatingTools}"/>
-    <Popup x:Name="PenSettingsPopup" PlacementTarget="{Binding ElementName=PenSettingsButton}" Placement="Bottom" VerticalOffset="10" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="PenSettingsClosed">
-      <Border Background="White" BorderBrush="#DDE3DC" BorderThickness="1" CornerRadius="12" Padding="14" Width="350" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}">
+    <Popup x:Name="PenSettingsPopup" PlacementTarget="{Binding ElementName=PenSettingsButton}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="PenSettingsClosed">
+      <Border Style="{StaticResource PopupCard}" Padding="16,14,10,14" Width="350" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}">
         <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
-        <StackPanel>
-          <TextBlock Text="{loc:Loc Shell.PenSettings}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,18"/>
-          <TextBlock Text="{loc:Loc Core.InkColor}" FontSize="12" Foreground="#65736D" Margin="0,0,0,8"/>
-          <UniformGrid x:Name="ColorPalette" Columns="5" Margin="-3,0"><Button Tag="#FF25334A" Click="ColorClick" ToolTip="{loc:Loc Shell.InkBlack}" AutomationProperties.Name="{loc:Loc Shell.InkBlack}" Padding="8,6"><Ellipse Fill="#25334A" Width="24" Height="24"/></Button><Button Tag="#FF326AE8" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Blue}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Blue}" Padding="8,6"><Ellipse Fill="#326AE8" Width="24" Height="24"/></Button><Button Tag="#FFE36072" Click="ColorClick" ToolTip="{loc:Loc Shell.Coral}" AutomationProperties.Name="{loc:Loc Shell.Coral}" Padding="8,6"><Ellipse Fill="#E36072" Width="24" Height="24"/></Button><Button Tag="#FF23A487" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Green}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Green}" Padding="8,6"><Ellipse Fill="#23A487" Width="24" Height="24"/></Button><Button Tag="#FFF4CF58" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Yellow}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Yellow}" Padding="8,6"><Ellipse Fill="#F4CF58" Width="24" Height="24"/></Button><Button Tag="#FFB63A4B" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Red}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Red}" Padding="8,6"><Ellipse Fill="#B63A4B" Width="24" Height="24"/></Button><Button Tag="#FF8056B8" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Purple}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Purple}" Padding="8,6"><Ellipse Fill="#8056B8" Width="24" Height="24"/></Button><Button Tag="#FFF39A45" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Orange}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Orange}" Padding="8,6"><Ellipse Fill="#F39A45" Width="24" Height="24"/></Button><Button Tag="#FF37A9C5" Click="ColorClick" ToolTip="{loc:Loc Shell.Cyan}" AutomationProperties.Name="{loc:Loc Shell.Cyan}" Padding="8,6"><Ellipse Fill="#37A9C5" Width="24" Height="24"/></Button><Button Tag="#FFFFFFFF" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.White}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.White}" Padding="8,6"><Ellipse Fill="White" Stroke="#B8C2D1" Width="24" Height="24"/></Button></UniformGrid>
-          <Button x:Name="MoreInkColorsButton" Content="{loc:Loc Shell.MoreColors}" Click="CustomColorClick" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" Padding="8,8" Margin="0,2,0,10"/>
+        <StackPanel Margin="0,0,6,0">
+          <TextBlock Text="{loc:Loc Shell.PenSettings}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
+          <TextBlock Text="{loc:Loc Core.InkColor}" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,0,0,6"/>
+          <UniformGrid x:Name="ColorPalette" Columns="5" Margin="-3,0"><Button Tag="#FF25334A" Click="ColorClick" ToolTip="{loc:Loc Shell.InkBlack}" AutomationProperties.Name="{loc:Loc Shell.InkBlack}" Padding="8,6"><Ellipse Fill="#25334A" Width="24" Height="24"/></Button><Button Tag="#FF326AE8" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Blue}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Blue}" Padding="8,6"><Ellipse Fill="#326AE8" Width="24" Height="24"/></Button><Button Tag="#FFE36072" Click="ColorClick" ToolTip="{loc:Loc Shell.Coral}" AutomationProperties.Name="{loc:Loc Shell.Coral}" Padding="8,6"><Ellipse Fill="#E36072" Width="24" Height="24"/></Button><Button Tag="#FF23A487" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Green}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Green}" Padding="8,6"><Ellipse Fill="#23A487" Width="24" Height="24"/></Button><Button Tag="#FFF4CF58" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Yellow}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Yellow}" Padding="8,6"><Ellipse Fill="#F4CF58" Width="24" Height="24"/></Button><Button Tag="#FFB63A4B" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Red}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Red}" Padding="8,6"><Ellipse Fill="#B63A4B" Width="24" Height="24"/></Button><Button Tag="#FF8056B8" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Purple}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Purple}" Padding="8,6"><Ellipse Fill="#8056B8" Width="24" Height="24"/></Button><Button Tag="#FFF39A45" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Orange}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Orange}" Padding="8,6"><Ellipse Fill="#F39A45" Width="24" Height="24"/></Button><Button Tag="#FF37A9C5" Click="ColorClick" ToolTip="{loc:Loc Shell.Cyan}" AutomationProperties.Name="{loc:Loc Shell.Cyan}" Padding="8,6"><Ellipse Fill="#37A9C5" Width="24" Height="24"/></Button><Button Tag="#FFFFFFFF" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.White}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.White}" Padding="8,6"><Ellipse Fill="White" Stroke="{StaticResource StrongStroke}" Width="24" Height="24"/></Button></UniformGrid>
+          <Button x:Name="MoreInkColorsButton" Content="{loc:Loc Shell.MoreColors}" Click="CustomColorClick" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" Padding="8,8" Margin="0,2,0,8"/>
           <controls:StrokeWidthPicker x:Name="WidthPicker" StrokeWidthChanged="WidthChanged" StrokeWidthCommitted="WidthCommitted"/>
-          <Button Style="{StaticResource TonalButton}" Content="{loc:Loc Shell.SaveCurrentPreset}" Click="SavePresetClick" Margin="0,8,0,0" HorizontalAlignment="Stretch" Background="#F0F3ED"/>
+          <Button Style="{StaticResource TonalButton}" Content="{loc:Loc Shell.SaveCurrentPreset}" Click="SavePresetClick" Margin="0,8,0,0" HorizontalAlignment="Stretch"/>
           <Button Style="{StaticResource SecondaryButton}" Click="ManagePresetsClick" Margin="0,8,0,0" MinHeight="54" Padding="10,8" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{loc:Loc Features.ManagePensPressureSmoothingOpacity}"><TextBlock Text="{loc:Loc Features.ManagePensPressureSmoothingOpacityHint}" TextWrapping="Wrap" TextAlignment="Center"/></Button>
-          <Border Height="1" Background="#E6EBE3" Margin="0,18,0,8"/>
+          <Border Height="1" Background="{StaticResource Stroke}" Margin="0,16,0,6"/>
           <CheckBox x:Name="HoldToStraightenToggle" Content="{loc:Loc Shell.DrawHold}" IsChecked="True" Checked="HoldToStraightenChanged" Unchecked="HoldToStraightenChanged" MinHeight="44" VerticalContentAlignment="Center" FontSize="14" AutomationProperties.Name="{loc:Loc Shell.DrawHold}"/>
-          <TextBlock Text="{loc:Loc Shell.DrawHoldHint}" TextWrapping="Wrap" FontSize="12" Foreground="#65736D" Margin="0,2,0,0"/>
+          <TextBlock Text="{loc:Loc Shell.DrawHoldHint}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0"/>
         </StackPanel>
         </ScrollViewer>
       </Border>
     </Popup>
-    <Popup x:Name="EraserSettingsPopup" PlacementTarget="{Binding ElementName=EraserButton}" Placement="Bottom" VerticalOffset="10" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" Closed="EraserPopupClosed" PreviewKeyDown="EraserPopupKeyDown">
-      <Border Background="White" BorderBrush="#DDE3DC" BorderThickness="1" CornerRadius="12" Padding="18" Width="330">
+    <Popup x:Name="EraserSettingsPopup" PlacementTarget="{Binding ElementName=EraserButton}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" Closed="EraserPopupClosed" PreviewKeyDown="EraserPopupKeyDown">
+      <Border Style="{StaticResource PopupCard}" Padding="18" Width="330">
         <StackPanel>
           <TextBlock Text="{loc:Loc Shell.EraserSettings}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
-          <TextBlock Text="{loc:Loc Shell.EraserChoiceHint}" FontSize="12" Foreground="#65736D" Margin="0,0,0,14"/>
-          <Button x:Name="PointEraseOption" Click="EraserOptionClick" Tag="PointEraser" MinHeight="78" Padding="12,10" Margin="0,0,0,8" AutomationProperties.Name="{loc:Loc Shell.PixelEraser}" ToolTip="{loc:Loc Shell.PixelEraserDetailHint}">
-            <StackPanel Width="260"><TextBlock Text="{loc:Loc Shell.PixelEraser}" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.PixelEraserDetail}" TextWrapping="Wrap" FontSize="12" Foreground="#52655B" Margin="0,5,0,0"/></StackPanel>
+          <TextBlock Text="{loc:Loc Shell.EraserChoiceHint}" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,0,0,14"/>
+          <Button x:Name="PointEraseOption" Click="EraserOptionClick" Tag="PointEraser" MinHeight="74" Padding="12,10" Margin="0,0,0,8" HorizontalContentAlignment="Left" AutomationProperties.Name="{loc:Loc Shell.PixelEraser}" ToolTip="{loc:Loc Shell.PixelEraserDetailHint}">
+            <StackPanel Width="260"><TextBlock Text="{loc:Loc Shell.PixelEraser}" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.PixelEraserDetail}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0"/></StackPanel>
           </Button>
-          <Button x:Name="StrokeEraseOption" Click="EraserOptionClick" Tag="StrokeEraser" MinHeight="78" Padding="12,10" Margin="0" AutomationProperties.Name="{loc:Loc Shell.StrokeEraser}" ToolTip="{loc:Loc Shell.StrokeEraserDetailHint}">
-            <StackPanel Width="260"><TextBlock Text="{loc:Loc Shell.StrokeEraser}" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.StrokeEraserDetail}" TextWrapping="Wrap" FontSize="12" Foreground="#52655B" Margin="0,5,0,0"/></StackPanel>
+          <Button x:Name="StrokeEraseOption" Click="EraserOptionClick" Tag="StrokeEraser" MinHeight="74" Padding="12,10" Margin="0" HorizontalContentAlignment="Left" AutomationProperties.Name="{loc:Loc Shell.StrokeEraser}" ToolTip="{loc:Loc Shell.StrokeEraserDetailHint}">
+            <StackPanel Width="260"><TextBlock Text="{loc:Loc Shell.StrokeEraser}" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.StrokeEraserDetail}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0"/></StackPanel>
           </Button>
-          <TextBlock Text="{loc:Loc Shell.EraserSizeLabel}" Foreground="#65736D" FontSize="12" Margin="0,12,0,0"/>
+          <TextBlock Text="{loc:Loc Shell.EraserSizeLabel}" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,14,0,0"/>
           <Slider x:Name="EraserSizeSlider" Minimum="12" Maximum="120" Value="20" TickFrequency="4" IsSnapToTickEnabled="True" ValueChanged="EraserSettingsChanged" MinHeight="44" VerticalContentAlignment="Center" AutomationProperties.Name="{loc:Loc Shell.EraserSize}"/>
           <CheckBox x:Name="HighlightOnlyToggle" Content="{loc:Loc Shell.EraseHighlighterOnly}" Checked="EraserSettingsChanged" Unchecked="EraserSettingsChanged" MinHeight="44" VerticalContentAlignment="Center"/>
-          <TextBlock Text="{loc:Loc Shell.EraserRememberHint}" TextWrapping="Wrap" FontSize="11" Foreground="#65736D" Margin="0,8,0,0"/>
+          <TextBlock Text="{loc:Loc Shell.EraserRememberHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,6,0,0"/>
         </StackPanel>
       </Border>
     </Popup>
     <Popup x:Name="PaperSettingsPopup" PlacementTarget="{Binding ElementName=Viewport}" Placement="Center" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-      <Border Background="White" BorderBrush="#DDE3DC" BorderThickness="1" CornerRadius="12" Padding="22" Width="500">
+      <Border Style="{StaticResource PopupCard}" Padding="22" Width="500">
         <StackPanel>
           <TextBlock x:Name="PaperPickerTitle" Text="{loc:Loc Shell.ChoosePaper}" FontSize="20" FontWeight="SemiBold"/>
-          <TextBlock x:Name="PaperPickerHint" Text="{loc:Loc Shell.ChoosePaperHint}" TextWrapping="Wrap" Foreground="#65736D" Margin="0,6,0,18"/>
+          <TextBlock x:Name="PaperPickerHint" Text="{loc:Loc Shell.ChoosePaperHint}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,6,0,18"/>
           <controls:PaperTemplatePicker x:Name="TemplatePicker"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
             <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Shell.Cancel}" Click="CancelPaperClick"/>
-            <Button x:Name="ApplyPaperButton" Content="{loc:Loc Shell.ApplyPaper}" Click="ApplyPaperClick" Style="{StaticResource PrimaryButton}"/>
+            <Button x:Name="ApplyPaperButton" Content="{loc:Loc Shell.ApplyPaper}" Click="ApplyPaperClick" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"/>
           </StackPanel>
         </StackPanel>
       </Border>
     </Popup>
   </Grid>
-  <Grid x:Name="LibraryHome" Background="#F5F4F0" Visibility="{Binding IsLibraryVisible, Converter={StaticResource BoolVisibility}}" IsEnabled="{Binding CanInteract}" AllowDrop="True" PreviewDragOver="LibraryFolderDragOver" PreviewDrop="LibraryFolderDrop">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="52"/></Grid.RowDefinitions>
-    <Border Background="White" BorderBrush="#DDE3DC" BorderThickness="0,0,0,1">
-      <Grid MinHeight="84" Margin="28,0">
+  <Grid x:Name="LibraryHome" Background="{StaticResource Canvas}" Visibility="{Binding IsLibraryVisible, Converter={StaticResource BoolVisibility}}" IsEnabled="{Binding CanInteract}" AllowDrop="True" PreviewDragOver="LibraryFolderDragOver" PreviewDrop="LibraryFolderDrop">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1">
+      <Grid MinHeight="64" Margin="24,0,16,0">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Width="44" Height="44" CornerRadius="10" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{loc:Loc Shell.Logo}">
+          <Border Width="36" Height="36" CornerRadius="9" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{loc:Loc Shell.Logo}">
             <Border.Background><ImageBrush ImageSource="/Penroam;component/Assets/Penroam.png" Stretch="Uniform"/></Border.Background>
           </Border>
-          <StackPanel><TextBlock Text="Penroam" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.Tagline}" FontSize="12" Foreground="#65736D"/></StackPanel>
+          <StackPanel VerticalAlignment="Center"><TextBlock Text="Penroam" FontSize="18" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.Tagline}" FontSize="11" Foreground="{StaticResource MutedInk}"/></StackPanel>
         </StackPanel>
         <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-          <Button x:Name="RecoveryAlertButton" Content="{loc:Loc Shell.RecoverDrafts}" Click="SafetyCenterClick" Visibility="Collapsed" VerticalAlignment="Center"/>
-          <Button x:Name="WorkspaceStateButton" Content="{loc:Loc Core.Workspace}" Click="WorkspaceSettingsClick" MinHeight="44" AutomationProperties.Name="{loc:Loc Controls.Workspace.Title}"/>
-          <Button x:Name="HomeBackupButton" Style="{StaticResource SecondaryButton}" Content="{loc:Loc Core.CommandRecovery}" Click="SafetyCenterClick" ToolTip="{loc:Loc Features.BackUpNotebooksRestoreBackupsAndRecoverDrafts}" AutomationProperties.Name="{loc:Loc Features.BackupAndRecovery}"/>
-          <Button x:Name="HomeUpdatesButton" Content="{loc:Loc Core.CommandCheckUpdates}" Click="CheckForUpdatesClick" AutomationProperties.Name="{loc:Loc Core.CommandCheckUpdates}"/>
-          <Button x:Name="HomeAllToolsButton" Style="{StaticResource TonalButton}" Content="{loc:Loc Features.AllTools}" Click="ShowCommandsClick" ToolTip="{loc:Loc Features.BrowseOrSearchEveryToolCtrlShiftP}" AutomationProperties.Name="{loc:Loc Features.AllTools}"/>
-          <ComboBox x:Name="HomeLanguageSelector" SelectedValuePath="Tag" SelectionChanged="HomeLanguageChanged" MinHeight="44" MinWidth="124" Margin="4,2" VerticalContentAlignment="Center" AutomationProperties.Name="Language / 語言" ToolTip="Language / 語言"><ComboBoxItem Tag="en" Content="English"/><ComboBoxItem Tag="zh-TW" Content="繁體中文"/></ComboBox>
+          <Button x:Name="RecoveryAlertButton" Content="{loc:Loc Shell.RecoverDrafts}" Click="SafetyCenterClick" Visibility="Collapsed" VerticalAlignment="Center" Background="{StaticResource DangerSoft}" Foreground="{StaticResource Danger}"/>
+          <Button x:Name="HomeAllToolsButton" Click="ShowCommandsClick" ToolTip="{loc:Loc Features.BrowseOrSearchEveryToolCtrlShiftP}" AutomationProperties.Name="{loc:Loc Features.AllTools}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="14"/><TextBlock Text="{loc:Loc Features.AllTools}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button x:Name="HomeBackupButton" Click="SafetyCenterClick" ToolTip="{loc:Loc Features.BackUpNotebooksRestoreBackupsAndRecoverDrafts}" AutomationProperties.Name="{loc:Loc Features.BackupAndRecovery}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B8;" Style="{StaticResource Glyph}" FontSize="14"/><TextBlock Text="{loc:Loc Core.CommandRecovery}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button x:Name="WorkspaceStateButton" Content="{loc:Loc Core.Workspace}" Click="WorkspaceSettingsClick" AutomationProperties.Name="{loc:Loc Controls.Workspace.Title}">
+            <Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="14" VerticalAlignment="Center"/><TextBlock Text="{Binding}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+          </Button>
+          <Button x:Name="HomeUpdatesButton" Style="{StaticResource IconButton}" Content="&#xE895;" Click="CheckForUpdatesClick" ToolTip="{loc:Loc Core.CommandCheckUpdatesHint}" AutomationProperties.Name="{loc:Loc Core.CommandCheckUpdates}"/>
+          <ComboBox x:Name="HomeLanguageSelector" SelectedValuePath="Tag" SelectionChanged="HomeLanguageChanged" MinWidth="124" Margin="6,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Language / 語言" ToolTip="Language / 語言"><ComboBoxItem Tag="en" Content="English"/><ComboBoxItem Tag="zh-TW" Content="繁體中文"/></ComboBox>
         </WrapPanel>
       </Grid>
     </Border>
-    <Grid Grid.Row="1" Margin="40,20,40,0" MaxWidth="1180">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="84"/><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid Grid.Row="1" Margin="40,28,40,0" MaxWidth="1180">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel><TextBlock Text="{loc:Loc Shell.YourNotebooks}" FontSize="34" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.LibraryCreateHint}" FontSize="15" Foreground="#65736D" Margin="0,8,20,0" TextWrapping="Wrap"/></StackPanel>
+        <StackPanel VerticalAlignment="Center"><TextBlock Text="{loc:Loc Shell.YourNotebooks}" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="{loc:Loc Shell.LibraryCreateHint}" FontSize="14" Foreground="{StaticResource MutedInk}" Margin="0,6,20,0" TextWrapping="Wrap"/></StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="HomeRestoreBackupButton" Style="{StaticResource SecondaryButton}" Content="{loc:Loc Shell.RestoreBackup}" Click="RestoreSelectedClick" Foreground="#52655B" Padding="16,8" Margin="0,0,10,0"/>
-          <Button x:Name="HomeImportFolderButton" Click="ImportFolderClick" Style="{StaticResource SecondaryButton}" Padding="16,12" Margin="0,0,10,0" AutomationProperties.Name="{loc:Loc Core.CommandImportFolder}" ToolTip="{loc:Loc Shell.ImportFolderHint}">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons" FontSize="15" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.ImportFolderShort}" Margin="10,0,0,0" FontWeight="SemiBold"/></StackPanel>
+          <Button x:Name="HomeRestoreBackupButton" Content="{loc:Loc Shell.RestoreBackup}" Click="RestoreSelectedClick" Foreground="{StaticResource MutedInk}" Margin="0,0,6,0"/>
+          <Button x:Name="HomeImportFolderButton" Click="ImportFolderClick" Style="{StaticResource SecondaryButton}" Padding="14,8" Margin="0,0,8,0" AutomationProperties.Name="{loc:Loc Core.CommandImportFolder}" ToolTip="{loc:Loc Shell.ImportFolderHint}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" Style="{StaticResource Glyph}" FontSize="14"/><TextBlock Text="{loc:Loc Shell.ImportFolderShort}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
           </Button>
-          <Button x:Name="HomeNewNotebookButton" Click="NewNoteClick" Style="{StaticResource PrimaryButton}" Padding="20,12" AutomationProperties.Name="{loc:Loc Shell.NewNotebook}">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="15" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.NewNotebookShort}" Margin="10,0,0,0" FontWeight="SemiBold"/></StackPanel>
+          <Button x:Name="HomeNewNotebookButton" Click="NewNoteClick" Style="{StaticResource PrimaryButton}" Padding="18,8" Margin="0" AutomationProperties.Name="{loc:Loc Shell.NewNotebook}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="14"/><TextBlock Text="{loc:Loc Shell.NewNotebookShort}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
           </Button>
         </StackPanel>
       </Grid>
-      <Grid Grid.Row="1" Margin="0,22,0,14">
+      <Grid Grid.Row="1" Margin="0,24,0,0">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Grid MaxWidth="460" HorizontalAlignment="Left" Width="460">
+        <Grid MaxWidth="440" HorizontalAlignment="Left" Width="440">
           <TextBox x:Name="HomeSearch" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Padding="40,8,52,8" AutomationProperties.Name="{loc:Loc Shell.SearchNotebooks}" ToolTip="{loc:Loc Shell.HomeSearchHint}"/>
-          <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons" Foreground="#65736D" Margin="15,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-          <TextBlock Text="{loc:Loc Shell.SearchTitleCategory}" Foreground="#65736D" Margin="42,0,50,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-          <Button Style="{StaticResource IconButton}" x:Name="ClearHomeSearchButton" Click="ClearSearchClick" Content="&#xE711;" FontFamily="Segoe Fluent Icons" FontSize="12" Width="44" Margin="0,0,2,0" HorizontalAlignment="Right" ToolTip="{loc:Loc Shell.ClearSearch}" AutomationProperties.Name="{loc:Loc Shell.ClearSearch}" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}"/>
+          <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="14" Foreground="{StaticResource MutedInk}" Margin="15,0,0,0" IsHitTestVisible="False"/>
+          <TextBlock Text="{loc:Loc Shell.SearchTitleCategory}" Foreground="{StaticResource MutedInk}" Margin="42,0,50,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+          <Button Style="{StaticResource IconButton}" x:Name="ClearHomeSearchButton" Click="ClearSearchClick" Content="&#xE711;" FontSize="11" Margin="0,0,1,0" HorizontalAlignment="Right" ToolTip="{loc:Loc Shell.ClearSearch}" AutomationProperties.Name="{loc:Loc Shell.ClearSearch}" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}"/>
         </Grid>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="ContinueLastButton" Content="{loc:Loc Shell.Continue}" Click="ContinueLastClick" MinHeight="44"/><Button Content="{loc:Loc Shell.QuickNote}" Click="QuickNoteClick" MinHeight="44"/><Button Content="{loc:Loc Shell.FindContent}" Click="SearchContentsClick" MinHeight="44"/></StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="ContinueLastButton" Content="{loc:Loc Shell.Continue}" Click="ContinueLastClick" Style="{StaticResource TonalButton}" Margin="0,0,6,0"/>
+          <Button x:Name="HomeQuickNoteButton" Click="QuickNoteClick" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" ToolTip="{loc:Loc Core.CommandQuickNoteHint}" AutomationProperties.Name="{loc:Loc Shell.QuickNote}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.QuickNote}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button x:Name="HomeFindContentButton" Click="SearchContentsClick" Style="{StaticResource SecondaryButton}" Margin="0" AutomationProperties.Name="{loc:Loc Shell.FindContent}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C4;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.FindContent}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+        </StackPanel>
       </Grid>
-      <Grid Grid.Row="2">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{loc:Loc Shell.AllNotebooks}" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="{Binding LibraryCountText}" Margin="16,0,0,0" Foreground="#65736D" FontSize="13" AutomationProperties.LiveSetting="Polite"/></StackPanel>
-        <Button Content="{loc:Loc Shell.SortFilter}" Click="LibraryOrganizationClick" HorizontalAlignment="Right" FontSize="12" MinHeight="44"/>
+      <Grid Grid.Row="2" Margin="0,22,0,6">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{loc:Loc Shell.AllNotebooks}" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="{Binding LibraryCountText}" Margin="12,0,0,0" Foreground="{StaticResource MutedInk}" FontSize="13" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/></StackPanel>
+        <Button Click="LibraryOrganizationClick" HorizontalAlignment="Right" FontSize="12" Margin="0" AutomationProperties.Name="{loc:Loc Shell.SortFilter}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8CB;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.SortFilter}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
       </Grid>
-      <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Visibility="{Binding HasVisibleNotebooks, Converter={StaticResource BoolVisibility}}">
-        <ItemsControl x:Name="HomeNotebookCards" ItemsSource="{Binding Notebooks}" AlternationCount="4" Margin="0,4,0,24">
+      <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Margin="0,0,-12,0" Visibility="{Binding HasVisibleNotebooks, Converter={StaticResource BoolVisibility}}">
+        <ItemsControl x:Name="HomeNotebookCards" ItemsSource="{Binding Notebooks}" AlternationCount="4" Margin="0,6,0,24">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate><DataTemplate>
-            <Border x:Name="NotebookCard" Tag="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Width="264" Margin="0,8,20,20" Background="White" BorderThickness="1" CornerRadius="12">
-              <Border.Style><Style TargetType="Border"><Setter Property="BorderBrush" Value="{StaticResource Stroke}"/><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#A4B6A9"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger></Style.Triggers></Style></Border.Style>
-              <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="52"/></Grid.RowDefinitions>
-                <Button Style="{StaticResource NotebookOpenButton}" Click="OpenNotebookClick" Margin="0" Padding="14,14,14,8" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Title}">
-                  <StackPanel Width="230">
-                    <Border x:Name="NotebookCover" Height="136" CornerRadius="5,10,10,5" Margin="0,0,0,16" Background="{Binding DisplayCoverColor}">
+            <Border x:Name="NotebookCard" Tag="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Width="248" Margin="0,0,20,20" Background="{StaticResource Surface}" BorderThickness="1" CornerRadius="14">
+              <Border.Style><Style TargetType="Border"><Setter Property="BorderBrush" Value="{StaticResource Stroke}"/><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{StaticResource StrongStroke}"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger></Style.Triggers></Style></Border.Style>
+              <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Button Style="{StaticResource NotebookOpenButton}" Click="OpenNotebookClick" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Title}">
+                  <StackPanel>
+                    <Border x:Name="NotebookCover" Height="150" CornerRadius="4,10,10,4" Background="{Binding DisplayCoverColor}">
                       <Grid>
-                        <Border Width="9" Background="#25000000" HorizontalAlignment="Left" CornerRadius="5,0,0,5"/>
-                        <Border Width="1" Background="#30FFFFFF" HorizontalAlignment="Left" Margin="13,0,0,0"/>
-                        <Grid Margin="30,20,20,20"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                          <TextBlock Text="{loc:Loc Shell.Pinned}" Visibility="{Binding IsPinned, Converter={StaticResource BoolVisibility}}" Foreground="White" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                          <Path Data="M2,1 L16,1 Q18,1 18,3 L18,22 4,22 Q1,22 1,19 L1,4 Q1,1 2,1 M5,1 L5,18 M1,19 Q2,18 4,18 L18,18" Stroke="#E4EEE7" StrokeThickness="1.4" Width="22" Height="26" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                          <StackPanel Grid.Row="1"><TextBlock Text="{Binding Folder}" Foreground="White" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><Border Width="28" Height="2" Background="#90FFFFFF" HorizontalAlignment="Left" Margin="0,12,0,0"/></StackPanel>
-                        </Grid>
+                        <Border Width="10" Background="#26000000" HorizontalAlignment="Left" CornerRadius="4,0,0,4"/>
+                        <Border Width="1" Background="#33FFFFFF" HorizontalAlignment="Left" Margin="15,0,0,0"/>
+                        <Border Visibility="{Binding IsPinned, Converter={StaticResource BoolVisibility}}" Background="#33FFFFFF" CornerRadius="10" Padding="8,3" Margin="0,12,12,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+                          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE718;" FontFamily="Segoe Fluent Icons" FontSize="10" Foreground="White" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.Pinned}" Foreground="White" FontSize="11" Margin="5,0,0,0"/></StackPanel>
+                        </Border>
+                        <Border Background="#F2FFFFFF" CornerRadius="4" Padding="10,6" Margin="30,0,24,22" VerticalAlignment="Bottom" HorizontalAlignment="Left">
+                          <TextBlock Text="{Binding Folder}" Foreground="{StaticResource Ink}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="150"/>
+                        </Border>
                       </Grid>
                     </Border>
-                    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Height="50" LineHeight="25" LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
-                    <TextBlock Text="{Binding Folder}" FontSize="13" Foreground="#65736D" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Height="44" LineHeight="22" LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis" Margin="2,12,2,0" ToolTip="{Binding Title}"/>
                   </StackPanel>
                 </Button>
-                <Grid Grid.Row="1" Margin="16,0,8,4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="{loc:Format Shell.PageCount, SingularKey=Shell.SinglePageCount, Value={Binding PageCount}}" FontSize="12" Foreground="#65736D" VerticalAlignment="Center"/>
-                  <Button Style="{StaticResource SecondaryButton}" Grid.Column="1" x:Name="NotebookOptionsButton" Content="{loc:Loc Features.NotebookActions}" Click="MoreClick" FontSize="12" Padding="9,6" MinHeight="44" Margin="6,0,0,0" ToolTip="{loc:Loc Features.OpenPinChangeTheCoverOrDeleteThis}" AutomationProperties.Name="{loc:Format Features.NotebookActionsName, Value={Binding Title}}">
-                    <Button.ContextMenu><ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"><MenuItem Header="{loc:Loc Shell.OpenNotebook}" Click="OpenNotebookMenuClick"/><MenuItem Header="{loc:Loc Shell.TogglePin}" Click="TogglePinNotebookClick"/><MenuItem Header="{loc:Loc Shell.ChooseCoverColor}" Click="EditNotebookAppearanceClick"/><Separator/><MenuItem Header="{loc:Loc Shell.DeleteNotebookMenu}" Click="DeleteNotebookFromCardClick"/></ContextMenu></Button.ContextMenu>
+                <Grid Grid.Row="1" Margin="14,0,6,6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="{loc:Format Shell.PageCount, SingularKey=Shell.SinglePageCount, Value={Binding PageCount}}" FontSize="12" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource IconButton}" Grid.Column="1" x:Name="NotebookOptionsButton" Content="&#xE712;" Click="MoreClick" ToolTip="{loc:Loc Features.OpenPinChangeTheCoverOrDeleteThis}" AutomationProperties.Name="{loc:Format Features.NotebookActionsName, Value={Binding Title}}">
+                    <Button.ContextMenu><ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"><MenuItem Header="{loc:Loc Shell.OpenNotebook}" Click="OpenNotebookMenuClick"/><MenuItem Header="{loc:Loc Shell.TogglePin}" Click="TogglePinNotebookClick"/><MenuItem Header="{loc:Loc Shell.ChooseCoverColor}" Click="EditNotebookAppearanceClick"/><Separator/><MenuItem Header="{loc:Loc Shell.DeleteNotebookMenu}" Click="DeleteNotebookFromCardClick" Style="{StaticResource DangerMenuItem}"/></ContextMenu></Button.ContextMenu>
                   </Button>
                 </Grid>
               </Grid>
@@ -437,18 +467,18 @@
       </ScrollViewer>
       <StackPanel Grid.Row="2" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,38" MaxWidth="440">
         <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasVisibleNotebooks}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-        <Border Width="76" Height="76" Background="#E7F0EA" CornerRadius="24" HorizontalAlignment="Center" Margin="0,0,0,22"><TextBlock Text="&#xE8F1;" FontFamily="Segoe Fluent Icons" FontSize="30" Foreground="{StaticResource Accent}" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border>
-        <TextBlock Text="{Binding EmptyLibraryTitle}" FontSize="24" FontWeight="SemiBold" TextAlignment="Center"/>
-        <TextBlock Text="{Binding EmptyLibraryDescription}" Foreground="#65736D" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="0,12,0,24"/>
+        <Border Width="72" Height="72" Background="{StaticResource AccentSoft}" CornerRadius="22" HorizontalAlignment="Center" Margin="0,0,0,20"><TextBlock Text="&#xE8F1;" Style="{StaticResource Glyph}" FontSize="28" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border>
+        <TextBlock Text="{Binding EmptyLibraryTitle}" FontSize="22" FontWeight="SemiBold" TextAlignment="Center"/>
+        <TextBlock Text="{Binding EmptyLibraryDescription}" Foreground="{StaticResource MutedInk}" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="0,10,0,22"/>
         <Button x:Name="EmptyLibraryClearSearchButton" Content="{loc:Loc Shell.ClearSearch}" Click="ClearSearchClick" HorizontalAlignment="Center" Style="{StaticResource PrimaryButton}" Padding="24,10" Visibility="{Binding HasSearch, Converter={StaticResource BoolVisibility}}"/>
         <Button x:Name="EmptyLibraryCreateButton" Content="{loc:Loc Shell.CreateFirstNotebook}" Click="NewNoteClick" HorizontalAlignment="Center" Padding="24,10"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}"><Style.Triggers><DataTrigger Binding="{Binding HasSearch}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style></Button>
       </StackPanel>
     </Grid>
-    <Grid Grid.Row="2" Margin="40,0" MaxWidth="1180"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons" Foreground="#65736D" VerticalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.LibraryFooter}" Foreground="#65736D" FontSize="12" Margin="8,0,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding Status}" ToolTip="{Binding Status}" Foreground="#65736D" FontSize="12" VerticalAlignment="Center" Margin="24,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="400"/></Grid>
+    <Grid Grid.Row="2" Margin="40,0" MaxWidth="1180" MinHeight="44"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="&#xE8A5;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{StaticResource MutedInk}"/><TextBlock Text="{loc:Loc Shell.LibraryFooter}" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="8,0,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding Status}" ToolTip="{Binding Status}" Foreground="{StaticResource MutedInk}" FontSize="12" VerticalAlignment="Center" Margin="24,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="400"/></Grid>
   </Grid>
-  <Border x:Name="BusyOverlay" Background="#EDF5F4F0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}">
-    <Border Background="White" BorderBrush="#DDE3DC" BorderThickness="1" CornerRadius="16" Padding="36" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560" Margin="24">
-      <StackPanel><ProgressBar IsIndeterminate="True" Width="240" Height="4" Foreground="{StaticResource Accent}"/><TextBlock Text="{Binding Operation}" Margin="0,22,0,0" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/><Button Style="{StaticResource SecondaryButton}" x:Name="CancelDocumentImportButton" Content="{loc:Loc Shell.CancelImport}" Click="CancelDocumentImportClick" Visibility="Collapsed" HorizontalAlignment="Center" MinWidth="140" Margin="0,20,0,0" ToolTip="{loc:Loc Shell.CancelImportHint}"/></StackPanel>
+  <Border x:Name="BusyOverlay" Background="#E6F6F6F3" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}">
+    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="18" Padding="36" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560" Margin="24" Effect="{StaticResource CardShadow}">
+      <StackPanel><ProgressBar IsIndeterminate="True" Width="240" Height="4" Foreground="{StaticResource Accent}" Background="{StaticResource SubtleSurface}" BorderThickness="0"/><TextBlock Text="{Binding Operation}" Margin="0,22,0,0" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/><Button Style="{StaticResource SecondaryButton}" x:Name="CancelDocumentImportButton" Content="{loc:Loc Shell.CancelImport}" Click="CancelDocumentImportClick" Visibility="Collapsed" HorizontalAlignment="Center" MinWidth="140" Margin="0,20,0,0" ToolTip="{loc:Loc Shell.CancelImportHint}"/></StackPanel>
     </Border>
   </Border>
   <controls:UpdateNotification x:Name="UpdateNotice" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16" Visibility="Collapsed"/>

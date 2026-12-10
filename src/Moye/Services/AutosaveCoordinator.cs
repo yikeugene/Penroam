@@ -40,13 +40,18 @@ public sealed class AutosaveCoordinator : IDisposable
         get { lock (_sync) return _pending.Values.Select(p => Clone(p.Document)).ToList(); }
     }
 
-    public void Schedule(NotebookDocument document)
+    public void Schedule(NotebookDocument document) => ScheduleSnapshot(Clone(document));
+
+    // The editor replaces ink arrays on every edit. Other callers of Schedule
+    // can supply mutable buffers and still receive a defensive copy.
+    internal void ScheduleEditorChange(NotebookDocument document) => ScheduleSnapshot(document.Snapshot());
+
+    private void ScheduleSnapshot(NotebookDocument snapshot)
     {
-        var snapshot = Clone(document);
         lock (_sync)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            _pending[document.Id] = new Pending(++_revision, snapshot);
+            _pending[snapshot.Id] = new Pending(++_revision, snapshot);
             RecoveryJournal?.Queue(snapshot, _revision);
             _firstPendingTimestamp ??= _timeProvider.GetTimestamp();
             var remaining = TimeSpan.FromSeconds(2) - _timeProvider.GetElapsedTime(_firstPendingTimestamp.Value);

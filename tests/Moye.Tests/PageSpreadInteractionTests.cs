@@ -295,6 +295,129 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
     });
 
     [Fact]
+    public void PenLiftOnlyResumesFitWidthWhenViewportGeometryChanged() => application.Run(() =>
+    {
+        using var fixture = new ShellFixture(2);
+        Invoke(fixture.Window, "FitWidth"); fixture.Layout();
+        var zoom = fixture.Model.Zoom;
+        var editor = fixture.Editor(fixture.Model.SelectedPage!);
+        Invoke(fixture.Window, "ActivatePage", fixture.Host(fixture.Model.SelectedPage!));
+        Invoke(fixture.Window, "EditorPenContactChanged", editor, EventArgs.Empty);
+        Assert.False(Get<bool>(fixture.Window, "_fitWidthPending"));
+
+        Set(fixture.Window, "_viewportPenDeviceId", 7);
+        fixture.Viewport.Width = fixture.Viewport.ActualWidth - 140;
+        fixture.Layout();
+        Assert.Equal(zoom, fixture.Model.Zoom);
+        Invoke(fixture.Window, "ResetViewportInputStability");
+        Invoke(fixture.Window, "EditorPenContactChanged", editor, EventArgs.Empty);
+        AssertFitWidth(fixture);
+        Assert.True(fixture.Model.Zoom < zoom);
+    });
+
+    [Fact]
+    public Task EditedPageOutlivesItsPreparedThumbnailAndItsRecycledEditor() => application.RunAsync(async () =>
+    {
+        using var fixture = new ShellFixture(1);
+        var page = fixture.Model.Pages[0];
+        var guard = Get<PenInputGuard>(fixture.Window, "_penInput");
+        guard.Hover(7, Environment.TickCount64);
+        await (Task)Invoke(fixture.Window, "PrepareSidebarThumbnailAsync", page)!;
+        var editor = fixture.Editor(page);
+        var stroke = Stroke(100);
+        stroke.DrawingAttributes.Color = Colors.Red;
+        stroke.DrawingAttributes.Width = stroke.DrawingAttributes.Height = 20;
+        editor.InkCanvas.Strokes.Add(stroke);
+        editor.CommitPendingEdits();
+        Invoke(fixture.Window, "DetachPage", fixture.Host(page));
+        await (Task)Invoke(fixture.Window, "ProcessThumbnailWorkAsync")!;
+        Assert.Null(page.Thumbnail);
+
+        guard.Leave(7, Environment.TickCount64);
+        await Task.Delay(1050);
+        // A recycled page needs one tick to prepare and another to publish.
+        await (Task)Invoke(fixture.Window, "ProcessThumbnailWorkAsync")!;
+        await (Task)Invoke(fixture.Window, "ProcessThumbnailWorkAsync")!;
+        var thumbnail = Assert.IsType<System.Windows.Media.Imaging.RenderTargetBitmap>(page.Thumbnail);
+        Assert.True(thumbnail.IsFrozen);
+        var pixels = new byte[thumbnail.PixelWidth * thumbnail.PixelHeight * 4];
+        thumbnail.CopyPixels(pixels, thumbnail.PixelWidth * 4, 0);
+        Assert.Contains(Enumerable.Range(0, pixels.Length / 4),
+            i => pixels[4 * i + 2] > 180 && pixels[4 * i + 1] < 80 && pixels[4 * i] < 80);
+    });
+
+    [Fact]
+    public void ZoomReusesTheScaleOfRealizedEditors() => application.Run(() =>
+    {
+        using var fixture = new ShellFixture(3);
+        fixture.Mode(true);
+        var scale = fixture.Editor(fixture.Model.Pages[0]).LayoutTransform;
+        Assert.Same(scale, fixture.Editor(fixture.Model.Pages[1]).LayoutTransform);
+        fixture.Model.Zoom = 1.2;
+        fixture.Layout();
+        foreach (var page in fixture.Model.Pages.Take(2))
+        {
+            var editor = fixture.Editor(page);
+            Assert.Same(scale, editor.LayoutTransform);
+            var delta = editor.TranslatePoint(new Point(100, 100), fixture.Viewport) - editor.TranslatePoint(new Point(), fixture.Viewport);
+            Assert.Equal(120, delta.X, 5);
+            Assert.Equal(120, delta.Y, 5);
+        }
+    });
+
+    [Fact]
+    public void WindowRejectsPalmOnButtonThroughReleaseAndAcceptsFreshFingerWithSameId() => application.Run(() =>
+    {
+        using var fixture = new ShellFixture(1);
+        var button = new Button();
+        fixture.Window.Content = button;
+        var device = new SyntheticTouch(7);
+        bool Send(RoutedEvent routedEvent)
+        {
+            var args = new TouchEventArgs(device, 0) { RoutedEvent = routedEvent };
+            button.RaiseEvent(args);
+            return args.Handled;
+        }
+
+        var guard = Get<PenInputGuard>(fixture.Window, "_penInput");
+        var now = Environment.TickCount64;
+        guard.Hover(9, now - 900);
+        Assert.True(Send(UIElement.PreviewTouchDownEvent));
+        guard.Leave(9, now - 500);
+        Invoke(fixture.Window, "ClearTouches", true);
+        Assert.True(Send(UIElement.PreviewTouchMoveEvent));
+        Assert.True(Send(UIElement.PreviewTouchUpEvent));
+        Assert.True((bool)Invoke(fixture.Window, "IsRejectedTouch", device.Id)!); // Late mouse promotion.
+        Assert.False(Send(UIElement.PreviewTouchDownEvent));
+        Assert.False((bool)Invoke(fixture.Window, "IsRejectedTouch", device.Id)!);
+        Assert.False(Send(UIElement.PreviewTouchUpEvent));
+        device.Width = 72;
+        Assert.True(Send(UIElement.PreviewTouchDownEvent));
+        Assert.True(Send(UIElement.PreviewTouchUpEvent));
+    });
+
+    private sealed class SyntheticTouch(int id) : TouchDevice(id)
+    {
+        public double Width { get; set; } = 8;
+        public override TouchPoint GetTouchPoint(IInputElement? relativeTo) =>
+            new(this, new Point(10, 10), new Rect(10, 10, Width, 8), TouchAction.Down);
+        public override TouchPointCollection GetIntermediateTouchPoints(IInputElement? relativeTo) => [];
+    }
+
+    [Fact]
+    public void SaveNotificationsLeaveFeatureButtonsAloneUntilTheirStateChanges() => application.Run(() =>
+    {
+        using var fixture = new ShellFixture(2);
+        var button = (Button)fixture.Window.FindName("TwoPagesButton");
+        System.Windows.Automation.AutomationProperties.SetHelpText(button, "Existing toggle state");
+        fixture.Model.Changed();
+        fixture.Layout();
+        Assert.Equal("Existing toggle state", System.Windows.Automation.AutomationProperties.GetHelpText(button));
+        fixture.Mode(true);
+        Assert.NotEqual("Existing toggle state", System.Windows.Automation.AutomationProperties.GetHelpText(button));
+    });
+
+    [Fact]
     public void FitWidthRemainsStickyAcrossModesWhileFitSpreadIsOneTime() => application.Run(() =>
     {
         using var fixture = new ShellFixture(3);
@@ -558,7 +681,9 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
         private readonly StorageTestDirectory _directory = new();
         private readonly HwndSource _source;
         private readonly FrameworkElement _content;
+        private readonly Size _size;
         public MainWindow Window { get; }
+        public FrameworkElement Content => _content;
         public MainViewModel Model => Window.ViewModel;
         public ListBox List => (ListBox)Window.FindName("PageList");
         public FrameworkElement Viewport => (FrameworkElement)Window.FindName("Viewport");
@@ -567,8 +692,9 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
         public ShellRepository Repository { get; }
         public string WorkspacePath => Path.Combine(_directory.Root, "workspace-preferences.json");
 
-        public ShellFixture(int count, Action<NotebookDocument>? configure = null)
+        public ShellFixture(int count, Action<NotebookDocument>? configure = null, double width = 1400, double height = 960)
         {
+            _size = new(width, height);
             var document = new NotebookDocument { Title = "Synthetic spread fixture", Pages = Enumerable.Range(0, count).Select(_ => new NotePage { Width = 800, Height = 1100 }).ToList() };
             configure?.Invoke(document); NotebookStructure.Normalize(document);
             Repository = new(document);
@@ -586,7 +712,7 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
             // A hidden presentation source supplies genuine Loaded/Unloaded and
             // recycling semantics. WS_VISIBLE is absent; no desktop input is sent.
             _source = new(new HwndSourceParameters("Penroam spread test")
-            { Width = 1400, Height = 960, WindowStyle = unchecked((int)0x80000000) });
+            { Width = (int)width, Height = (int)height, WindowStyle = unchecked((int)0x80000000) });
             _source.RootVisual = _content;
             Model.OpenAsync(document.Id).GetAwaiter().GetResult();
             Layout(); Set(Window, "_ready", true);
@@ -594,6 +720,20 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
         }
 
         public Border Host(PageViewModel page) => Editors.Keys.Single(host => ReferenceEquals(host.DataContext, page));
+        public void InitializeMouseInput()
+        {
+            // The hidden HWND receives no physical pointer packets. Give its WPF
+            // provider one local move so capture doesn't need the desktop cursor.
+            SetCapture(_source.Handle);
+            try { SendMessage(_source.Handle, 0x0200, 0, 0); } // WM_MOUSEMOVE
+            finally { ReleaseCapture(); }
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern nint SetCapture(nint window);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern nint SendMessage(nint window, uint message, nint wParam, nint lParam);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ReleaseCapture();
         public PageEditor Editor(PageViewModel page) => Editors[Host(page)];
         public Rect Bounds(PageViewModel page)
         {
@@ -622,8 +762,8 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
         {
             for (var pass = 0; pass < 3; pass++)
             {
-                _content.Measure(new Size(1400, 960));
-                _content.Arrange(new Rect(0, 0, 1400, 960));
+                _content.Measure(_size);
+                _content.Arrange(new Rect(_size));
                 _content.UpdateLayout();
                 var frame = new DispatcherFrame();
                 Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => frame.Continue = false));

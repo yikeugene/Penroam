@@ -168,7 +168,7 @@ public partial class MainWindow
         {
             var button = new Button
             {
-                Content = new System.Windows.Shapes.Ellipse { Width = 20, Height = 20, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(preset.Color)), Stroke = Brushes.Gray, StrokeThickness = .5 },
+                Content = CreatePresetSwatch(preset, IsActivePreset(preset)),
                 Style = (Style)FindResource("FocusToolButton"), ToolTip = preset.Name
             };
             System.Windows.Automation.AutomationProperties.SetName(button, preset.Name);

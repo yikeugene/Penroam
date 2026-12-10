@@ -129,8 +129,8 @@ internal static partial class Program
                 throw new InvalidOperationException("Opening a notebook should display the editor.");
             window.ViewModel.Status = "Saved on this device";
             var penButton = (Button)window.FindName("PenButton");
-            penButton.Background = (Brush)application.Resources["Selection"];
-            penButton.Foreground = (Brush)application.Resources["Accent"];
+            penButton.Background = (Brush)application.Resources["Accent"];
+            penButton.Foreground = Brushes.White;
             foreach (var page in window.ViewModel.Pages)
             {
                 var editor = CreateEditor(page, repository);
@@ -155,7 +155,7 @@ internal static partial class Program
                     ? PageSpreadGeometry.FitWidthZoom(spread, viewport.ActualWidth - pageList.Padding.Left - pageList.Padding.Right - SystemParameters.VerticalScrollBarWidth - 4)
                     : PageSpreadGeometry.FitPageZoom(spread, viewport.ActualWidth - 90, viewport.ActualHeight - 106);
                 ((Button)window.FindName("FitWidthButton")).Foreground = fitMode == "width"
-                    ? (Brush)application.Resources["Accent"] : new SolidColorBrush(Color.FromRgb(104, 117, 138));
+                    ? (Brush)application.Resources["Accent"] : (Brush)application.Resources["MutedInk"];
                 Arrange(content, width, height);
                 // Template bindings need not appear in ReadLocalValue; use the
                 // resolved dimensions to identify the actual page-host Border.
@@ -291,7 +291,7 @@ internal static partial class Program
                 throw new InvalidOperationException("The new-notebook dialog must render its paper choices and create action.");
             reports.Add(MeasureButtons(dialogContent, 544, dialogHeight, "ui-preview-new-notebook.png", "new-notebook"));
 
-            foreach (var (popupName, scene, width, requiredNames) in new[]
+            foreach (var (popupName, scene, cardWidth, requiredNames) in new[]
             {
                 ("EraserSettingsPopup", "eraser-settings", 330, new[] { "PointEraseOption", "StrokeEraseOption" }),
                 ("PenSettingsPopup", "pen-settings", 350, new[] { "MoreInkColorsButton" })
@@ -301,6 +301,9 @@ internal static partial class Program
                 if (popup.IsOpen) throw new InvalidOperationException("Settings previews must never open a native popup.");
                 var popupContent = (FrameworkElement)popup.Child;
                 popup.Child = null;
+                // The card keeps its declared width; its outer margin leaves room for the drop shadow.
+                if (popupContent.Width != cardWidth) throw new InvalidOperationException($"The {scene} card must remain {cardWidth} DIP wide.");
+                var width = (int)Math.Ceiling(cardWidth + popupContent.Margin.Left + popupContent.Margin.Right);
                 TextElement.SetFontFamily(popupContent, window.FontFamily);
                 TextElement.SetFontSize(popupContent, window.FontSize);
                 TextElement.SetForeground(popupContent, window.Foreground);
@@ -416,29 +419,34 @@ internal static partial class Program
 
     private static void VerifyFeatureNavigation(MainWindow window, FrameworkElement content)
     {
+        // The nine categories sit under one labelled menu button in the single-row toolbar.
         var menu = (Menu)window.FindName("FeatureMenu");
+        var root = menu.Items.OfType<MenuItem>().Single();
+        if (root.IsSubmenuOpen || !root.Focusable || !HasVisibleAncestors(root) || !InsideScrollViewports(root, content) ||
+            root.ActualWidth < 43.99 || root.ActualHeight < 43.99 || AutomationProperties.GetName(root) != "Menu")
+            throw new InvalidOperationException("The feature menu must be a visible, labelled 44 DIP native menu target.");
+        AssertPointerHit(root, content, "Feature menu");
         var categories = new[] { "Notebook", "Pages", "Insert & export", "Search", "Study", "View", "Tools", "Backup", "Help" };
-        var items = menu.Items.OfType<MenuItem>().ToArray();
+        var items = root.Items.OfType<MenuItem>().ToArray();
         if (!items.Select(item => item.Header as string).SequenceEqual(categories))
-            throw new InvalidOperationException("The notebook header must expose all nine named feature categories in order.");
+            throw new InvalidOperationException("The feature menu must expose all nine named feature categories in order.");
         foreach (var item in items)
         {
-            if (item.IsSubmenuOpen || !item.Focusable || !HasVisibleAncestors(item) || !InsideScrollViewports(item, content) ||
-                item.ActualWidth < 43.99 || item.ActualHeight < 43.99 || AutomationProperties.GetName(item) != item.Header + " actions")
-                throw new InvalidOperationException($"The {item.Header} category must be a visible, labelled 44 DIP native menu target.");
-            AssertPointerHit(item, content, "Feature category " + item.Header);
+            if (item.IsSubmenuOpen || !item.Focusable || item.MinHeight < 44 || AutomationProperties.GetName(item) != item.Header + " actions")
+                throw new InvalidOperationException($"The {item.Header} category must be a labelled 44 DIP native menu item.");
         }
         foreach (var (name, label) in new[] { ("ManagePagesButton", "Manage pages"), ("TwoPagesButton", "Two pages"),
-            ("ReferenceViewButton", "Reference"), ("AllToolsButton", "All tools"), ("SectionOptionsButton", "Section actions"), ("PageActionsButton", "Page actions") })
+            ("ReferenceViewButton", "Reference view"), ("AllToolsButton", "All tools"), ("SectionOptionsButton", "Section actions"), ("PageActionsButton", "Page actions") })
         {
             var button = (Button)window.FindName(name);
-            if (!Equals(button.Content, label) || !HasVisibleAncestors(button) || !InsideScrollViewports(button, content))
-                throw new InvalidOperationException($"{name} must expose its visible {label} label without scrolling.");
+            if (AutomationProperties.GetName(button) != label || button.ToolTip is null || !HasVisibleAncestors(button) || !InsideScrollViewports(button, content))
+                throw new InvalidOperationException($"{name} must expose its {label} name and tooltip without scrolling.");
             AssertPointerHit(button, content, label);
         }
         var penSettings = (Button)window.FindName("PenSettingsButton");
-        if (!Descendants<TextBlock>(penSettings).Any(text => text.Text == "Pen settings"))
-            throw new InvalidOperationException("Pen settings must retain its visible text label as well as the color and width sample.");
+        if (AutomationProperties.GetName(penSettings) != "Pen settings" || !Descendants<System.Windows.Shapes.Ellipse>(penSettings).Any() ||
+            !Descendants<TextBlock>(penSettings).Any(text => text.Name == "CurrentWidth"))
+            throw new InvalidOperationException("Pen settings must keep its accessible name as well as the color and width sample.");
     }
 
     private static void AssertPointerHit(FrameworkElement control, FrameworkElement root, string description)
@@ -461,8 +469,9 @@ internal static partial class Program
             throw new InvalidOperationException("Every notebook card must have its own Notebook actions button.");
         foreach (var button in options)
         {
-            if (!Equals(button.Content, Moye.Localization.LocalizationService.Text("Features.NotebookActions")))
-                throw new InvalidOperationException("Notebook card actions must have a visible text label, not only an ellipsis.");
+            if (button.DataContext is NotebookSummary named && AutomationProperties.GetName(button) !=
+                    Moye.Localization.LocalizationService.Text("Features.NotebookActionsName", named.Title) || button.ToolTip is null)
+                throw new InvalidOperationException("Notebook card actions must name their notebook and explain the menu in a tooltip.");
             if (button.DataContext is not NotebookSummary summary || button.ContextMenu is not { } menu || menu.IsOpen)
                 throw new InvalidOperationException("Notebook menu checks require an unopened menu associated with a notebook summary.");
             // Match MoreClick's placement assignment without opening a popup or
@@ -708,7 +717,6 @@ internal static partial class Program
         var touches = Get<Dictionary<int, TouchDevice>>("_touches");
         var navigation = Get<TouchNavigationSession>("_touchNavigation");
         var ready = Get<bool>("_ready");
-        var ignoreUntil = Get<long>("_ignoreTouchUntil");
         var originalOffset = scroll.VerticalOffset;
         var selected = window.ViewModel.SelectedPage;
         var testButton = new Button { Width = 44, Height = 44, Content = "Fixture" };
@@ -742,7 +750,7 @@ internal static partial class Program
 
         try
         {
-            Set("_ready", true); Set("_ignoreTouchUntil", 0L);
+            Set("_ready", true);
             scroll.ScrollToVerticalOffset(Math.Min(250, scroll.ScrollableHeight / 2));
             Arrange(content, 1024, 700);
             Check(scroll.ScrollableHeight > 500 && scroll.VerticalOffset > 0, "the fixture must contain a partially scrolled notebook.");
@@ -796,7 +804,7 @@ internal static partial class Program
         {
             viewport.Children.Remove(testButton);
             Call("ClearTouches", false); blocked.Clear();
-            Set("_viewportPenDeviceId", null); Set("_ready", ready); Set("_ignoreTouchUntil", ignoreUntil);
+            Set("_viewportPenDeviceId", null); Set("_ready", ready);
             scroll.ScrollToVerticalOffset(originalOffset);
             Arrange(content, 1024, 700);
         }
@@ -953,7 +961,7 @@ internal static partial class Program
                     mode == InkCanvasEditingMode.Ink && sampleEditor.InkCanvas.DefaultDrawingAttributes.IsHighlighter != highlighter)
                     throw new InvalidOperationException($"Switching to {tool} from focus tools must update the page editor's actual ink mode.");
                 var selectedTag = tool == InkTool.StrokeEraser ? nameof(InkTool.PointEraser) : tool.ToString();
-                var selectedColor = ((SolidColorBrush)window.FindResource("AccentSoft")).Color;
+                var selectedColor = ((SolidColorBrush)window.FindResource("Accent")).Color; // The active tool is a filled accent tile.
                 foreach (var panelName in new[] { "WritingTools", "FocusWritingTools" })
                 {
                     var selectedButtons = Descendants<Button>((DependencyObject)window.FindName(panelName))

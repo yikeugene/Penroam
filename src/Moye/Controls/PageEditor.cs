@@ -41,7 +41,7 @@ public sealed partial class PageEditor : Grid
     private bool _committing;
     private bool _objectPenDown;
     private int _generation;
-    private byte[]? _lastThumbnail;
+    private BitmapSource? _lastThumbnail;
     private InkTool _tool = InkTool.Pen;
     private Color _color = Color.FromRgb(37, 51, 74);
     private double _width = 3;
@@ -803,6 +803,15 @@ public sealed partial class PageEditor : Grid
 
     public byte[] CreateThumbnail(int width = 180)
     {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(CreateThumbnailBitmap(width)));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
+    internal BitmapSource CreateThumbnailBitmap(int width = 180)
+    {
         // Thumbnail timers run between pen packets. They must never change the
         // native editing mode, selection, or capture while a contact is active.
         if (IsInputActive) return _lastThumbnail ?? RenderThumbnail(width);
@@ -838,7 +847,7 @@ public sealed partial class PageEditor : Grid
         }
     }
 
-    private byte[] RenderThumbnail(int width)
+    private BitmapSource RenderThumbnail(int width)
     {
         // Pointer feedback is not page content, including the active-input fallback.
         var feedbackVisibility = _eraserPreview.Visibility;
@@ -857,11 +866,8 @@ public sealed partial class PageEditor : Grid
                 dc.DrawRectangle(new VisualBrush(this) { Stretch = Stretch.Fill }, null, new Rect(0, 0, Width * scale, Height * scale));
             var bitmap = new RenderTargetBitmap((int)Math.Ceiling(Width * scale), (int)Math.Ceiling(Height * scale), 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(visual);
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmap));
-            using var stream = new MemoryStream();
-            encoder.Save(stream);
-            return stream.ToArray();
+            bitmap.Freeze();
+            return bitmap;
         }
         finally { _eraserPreview.Visibility = feedbackVisibility; }
     }

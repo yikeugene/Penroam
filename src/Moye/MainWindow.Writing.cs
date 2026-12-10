@@ -155,29 +155,11 @@ public partial class MainWindow
         foreach (var preset in _preferences.Presets.Where(p => p.IsFavorite).Take(9))
         {
             var number = ++index;
-            bool active = _workingPreset.Id == preset.Id && _tool == preset.Tool;
-            var panel = new StackPanel { Orientation = Orientation.Horizontal };
-            panel.Children.Add(new Ellipse
-            {
-                Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(preset.Color)),
-                Stroke = (Brush)FindResource("MutedInk"), StrokeThickness = .5, Width = 14, Height = 14,
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0)
-            });
-            panel.Children.Add(new TextBlock { Text = preset.Name, MaxWidth = 90, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 });
-            panel.Children.Add(new Border
-            {
-                Width = 18, Height = 20, CornerRadius = new CornerRadius(5), Margin = new Thickness(8, 0, 0, 0),
-                Background = active ? (Brush)FindResource("Accent") : (Brush)FindResource("SubtleSurface"),
-                Child = new TextBlock
-                {
-                    Text = number.ToString(), FontSize = 10, FontWeight = FontWeights.SemiBold,
-                    Foreground = active ? Brushes.White : (Brush)FindResource("MutedInk"),
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
-                }
-            });
-            var button = new Button { Content = panel, Tag = preset.Id, Style = (Style)FindResource("SecondaryButton"), MinHeight = 44, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 6, 0), AllowDrop = true,
-                Background = active ? (Brush)FindResource("AccentSoft") : Brushes.White,
-                BorderBrush = active ? (Brush)FindResource("Accent") : (Brush)FindResource("Stroke") };
+            bool active = IsActivePreset(preset);
+            // Favourite pens are compact colour swatches; the name, width and
+            // number shortcut stay in the tooltip and accessible name.
+            var button = new Button { Content = CreatePresetSwatch(preset, active), Tag = preset.Id, Width = 44, Height = 44,
+                Padding = new Thickness(0), Margin = new Thickness(0), AllowDrop = true };
             L.Bind(button, FrameworkElement.ToolTipProperty, "Shell.PresetTooltip", preset.Name, preset.Width * 25.4 / 96, number);
             L.Bind(button, System.Windows.Automation.AutomationProperties.NameProperty, "Shell.PresetName", number, preset.Name);
             button.Click += (_, _) => { ApplyPreset(preset); PageList.Focus(); };
@@ -201,11 +183,48 @@ public partial class MainWindow
         }
         if (index == 0)
         {
-            var hint = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("MutedInk"), Margin = new Thickness(8) };
+            var hint = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("MutedInk"),
+                Margin = new Thickness(8, 0, 8, 0), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
             L.Bind(hint, TextBlock.TextProperty, "Shell.NoFavoritePens");
             FavouritePresets.Children.Add(hint);
         }
         RefreshFocusPresets();
+    }
+
+    private bool IsActivePreset(WritingPreset preset) => _workingPreset.Id == preset.Id && _tool == preset.Tool;
+
+    // A ring marks the active pen; highlighters read as a broad marker tip.
+    private FrameworkElement CreatePresetSwatch(WritingPreset preset, bool active)
+    {
+        var swatch = new Grid { Width = 30, Height = 30, IsHitTestVisible = false };
+        swatch.Children.Add(new Ellipse { Stroke = active ? (Brush)FindResource("Accent") : Brushes.Transparent, StrokeThickness = 2 });
+        Shape tip = preset.Tool == InkTool.Highlighter
+            ? new Rectangle { Width = 20, Height = 12, RadiusX = 3, RadiusY = 3 }
+            : new Ellipse { Width = 20, Height = 20 };
+        tip.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(preset.Color));
+        tip.Stroke = (Brush)FindResource("StrongStroke"); tip.StrokeThickness = .5;
+        tip.HorizontalAlignment = HorizontalAlignment.Center; tip.VerticalAlignment = VerticalAlignment.Center;
+        swatch.Children.Add(tip);
+        return swatch;
+    }
+
+    private void NotebookHeaderSizeChanged(object sender, SizeChangedEventArgs e) => FitNotebookHeader();
+
+    // The header is a single row. A long notebook title gives way first, leaving room for the
+    // tools and two favourite pens; further favourites scroll in whole swatches. The tool row's
+    // column has a finite width, so neither can push the menu out of a minimum-size window.
+    private void FitNotebookHeader()
+    {
+        if (FavouritePresetScroll is null || NotebookHeaderGrid.ActualWidth <= 0) return;
+        static double Outer(FrameworkElement element) => element.Visibility == Visibility.Collapsed ? 0
+            : element.ActualWidth + element.Margin.Left + element.Margin.Right;
+        const double swatch = 44, divider = 13; // The separator in front of the swatches.
+        var tools = Outer(WritingToolGroup) + Outer(PenSettingsButton);
+        var titleChrome = Outer(NotebookHeaderLeft) - Outer(NotebookTitleButton) + NotebookTitleButton.Margin.Left + NotebookTitleButton.Margin.Right;
+        var titleRoom = NotebookHeaderGrid.ActualWidth - Outer(NotebookHeaderRight) - tools - divider - 2 * swatch - titleChrome;
+        NotebookTitleButton.MaxWidth = Math.Clamp(Math.Floor(titleRoom), 120, 320);
+        var favouriteRoom = NotebookHeaderGrid.ColumnDefinitions[1].ActualWidth - tools - divider;
+        FavouritePresetScroll.MaxWidth = Math.Max(0, Math.Floor(favouriteRoom / swatch) * swatch);
     }
 
     private void ManagePresetsClick(object sender, RoutedEventArgs e) => ShowPresetManager();

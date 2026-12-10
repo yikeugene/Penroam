@@ -281,7 +281,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (Document is null) return;
         if (rebuildPages) NotebookStructure.Normalize(Document);
         Document.ModifiedUtc = DateTimeOffset.UtcNow;
-        _history.Record(Document); Autosave.Schedule(Document);
+        _history.Record(Document); Autosave.ScheduleEditorChange(Document);
         Notify(nameof(HasResumeHints)); Notify(nameof(ResumeSummary));
         if (rebuildPages) ReplaceDocumentCore(Document, false, sectionId, pageId);
         Notify(nameof(Title)); Notify(nameof(Folder)); UpdateHistory(); UpdateSaveStatus();
@@ -461,12 +461,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Undo()
     {
         var doc = _history.Undo(); if (doc is null) return;
-        doc.ModifiedUtc = DateTimeOffset.UtcNow; ReplaceDocument(doc); Autosave.Schedule(doc); UpdateSaveStatus();
+        doc.ModifiedUtc = DateTimeOffset.UtcNow; ReplaceDocument(doc); Autosave.ScheduleEditorChange(doc); UpdateSaveStatus();
     }
     public void Redo()
     {
         var doc = _history.Redo(); if (doc is null) return;
-        doc.ModifiedUtc = DateTimeOffset.UtcNow; ReplaceDocument(doc); Autosave.Schedule(doc); UpdateSaveStatus();
+        doc.ModifiedUtc = DateTimeOffset.UtcNow; ReplaceDocument(doc); Autosave.ScheduleEditorChange(doc); UpdateSaveStatus();
     }
     private void UpdateHistory() { Notify(nameof(CanUndo)); Notify(nameof(CanRedo)); HistoryChanged?.Invoke(this, EventArgs.Empty); }
     private void UpdateSaveStatus()

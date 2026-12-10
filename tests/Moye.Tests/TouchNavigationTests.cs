@@ -5,6 +5,108 @@ namespace Moye.Tests;
 
 public sealed class TouchNavigationTests
 {
+    [Fact]
+    public void StationaryHoverBlocksTouchAndThumbnailsAcrossPenLifts()
+    {
+        var guard = new PenInputGuard();
+        guard.Hover(7, 0);
+        guard.Contact(7, true, 100);
+        guard.Contact(7, false, 200);
+        Assert.True(guard.RejectTouch(1800));
+        Assert.True(guard.DeferThumbnail(1800));
+
+        guard.Leave(7, 1900);
+        Assert.True(guard.RejectTouch(2299));
+        Assert.False(guard.RejectTouch(2300));
+        Assert.True(guard.DeferThumbnail(2899));
+        Assert.False(guard.DeferThumbnail(2900));
+    }
+
+    [Fact]
+    public void ContinuousHoverPacketsKeepTheGuardActive()
+    {
+        var guard = new PenInputGuard();
+        for (var now = 0; now < 20000; now += 1500)
+        {
+            guard.Hover(7, now);
+            Assert.True(guard.RejectTouch(now + 1499));
+            Assert.True(guard.DeferThumbnail(now + 1499));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MissingExitExpiresFromLastPacketWithoutPolling(bool hovering)
+    {
+        var guard = new PenInputGuard();
+        if (hovering) guard.Hover(7, 100);
+        else guard.Contact(7, true, 100);
+        Assert.True(guard.DeferThumbnail(2099));
+        Assert.False(guard.DeferThumbnail(2100));
+        Assert.True(guard.RejectTouch(2499));
+        Assert.False(guard.RejectTouch(2500));
+        if (hovering) guard.Hover(7, 3000);
+        else guard.Move(7, 3000);
+        Assert.True(guard.RejectTouch(3000));
+        Assert.True(guard.DeferThumbnail(3000));
+    }
+
+    [Fact]
+    public void MovementPacketsKeepALongStrokeProtectedUntilRelease()
+    {
+        var guard = new PenInputGuard();
+        guard.Contact(7, true, 0);
+        for (var now = 1000; now <= 12000; now += 1000)
+        {
+            guard.Move(7, now);
+            Assert.True(guard.RejectTouch(now + 999));
+            Assert.True(guard.DeferThumbnail(now + 999));
+        }
+        guard.Contact(7, false, 13000);
+        Assert.False(guard.RejectTouch(13400));
+        Assert.False(guard.DeferThumbnail(14000));
+    }
+
+    [Fact]
+    public void ContactOnlyPenAndLaterEditsRestartTheThumbnailQuietPeriod()
+    {
+        var guard = new PenInputGuard();
+        guard.Contact(7, true, 10);
+        Assert.True(guard.RejectTouch(2000));
+        guard.Contact(7, false, 2010);
+        guard.Contact(7, true, 2500);
+        guard.Contact(7, false, 2550);
+        Assert.True(guard.DeferThumbnail(3010));
+        Assert.False(guard.RejectTouch(3010));
+        guard.DeferAfterEdit(3200);
+        Assert.False(guard.RejectTouch(3200));
+        Assert.True(guard.DeferThumbnail(4199));
+        Assert.False(guard.DeferThumbnail(4200));
+    }
+
+    [Fact]
+    public void LeavingOnePenKeepsOtherPenGuardedAndDeactivationClearsMissingReleases()
+    {
+        var guard = new PenInputGuard();
+        guard.Hover(1, 100);
+        guard.Contact(2, true, 200);
+        guard.Leave(1, 300);
+        Assert.True(guard.RejectTouch(2000));
+        guard.Reset(2000);
+        Assert.False(guard.RejectTouch(2400));
+        Assert.False(guard.DeferThumbnail(3000));
+    }
+
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(59.9, 12, false)]
+    [InlineData(60, 12, true)]
+    [InlineData(12, 61, true)]
+    [InlineData(double.NaN, double.PositiveInfinity, false)]
+    public void OnlyLargeReportedContactDimensionsIndicateAPalm(double width, double height, bool palm)
+        => Assert.Equal(palm, PenInputGuard.IsPalmSize(width, height));
+
     [Theory]
     [InlineData(60)]
     [InlineData(120)]

@@ -191,7 +191,7 @@ public partial class MainWindow
         if (page.Pdf is not null) editor.SetPdfBackground(await ViewModel.Pdf.RenderAsync(page, .2));
         if (loads.Count > 0) await Task.WhenAll(loads);
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
-        return DecodeBitmap(editor.CreateThumbnail(150));
+        return editor.CreateThumbnailBitmap(150);
     }
 
     private async void UndoPageTransferClick(object sender, RoutedEventArgs e)
