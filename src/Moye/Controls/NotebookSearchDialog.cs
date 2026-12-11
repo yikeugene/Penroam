@@ -23,32 +23,34 @@ public sealed class NotebookSearchDialog : Window
 
     public NotebookSearchDialog(Window owner, MainViewModel model, bool bookmarksOnly = false)
     {
-        Owner = owner?.IsLoaded == true ? owner : null; Title = bookmarksOnly ? L.Text("Controls.NotebookSearch.Bookmarks") : L.Text("Controls.NotebookSearch.Title"); Width = 760; Height = 650;
+        var title = bookmarksOnly ? L.Text("Controls.NotebookSearch.Bookmarks") : L.Text("Controls.NotebookSearch.Title");
+        DialogKit.Prepare(this, owner, title, 760, 650);
         MinWidth = 460; MinHeight = 380; MaxHeight = SystemParameters.WorkArea.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false; Background = Brushes.White;
-        var root = new DockPanel { Margin = new Thickness(24) };
+        var root = new DockPanel();
+        var layout = DialogKit.Compose(this, title, L.Text("Controls.NotebookSearch.Intro"), root);
+        layout.Body.Padding = new Thickness(DialogKit.Gutter, 14, DialogKit.Gutter, 14);
         var heading = new StackPanel(); DockPanel.SetDock(heading, Dock.Top);
-        heading.Children.Add(new TextBlock { Text = Title, FontSize = 24, FontWeight = FontWeights.SemiBold });
-        heading.Children.Add(new TextBlock { Text = L.Text("Controls.NotebookSearch.Intro"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
         AutomationProperties.SetName(_query, L.Text("Controls.NotebookSearch.Query")); _query.ToolTip = L.Text("Controls.NotebookSearch.QueryHint");
+        _query.Margin = new Thickness(0, 0, 0, 4); _status.Foreground = DialogKit.Muted; _status.FontSize = 13; _status.Margin = new Thickness(0, 2, 0, 10);
         heading.Children.Add(_query); heading.Children.Add(_bookmarks); heading.Children.Add(_status); root.Children.Add(heading);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        DockPanel.SetDock(buttons, Dock.Bottom);
         var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Close"), () => DialogResult = false); cancel.IsCancel = true;
         var open = OrganizationDialogUi.Button(this, L.Text("Controls.NotebookSearch.Open"), () => { if (Result is not null) DialogResult = true; });
-        open.IsEnabled = false; buttons.Children.Add(cancel); buttons.Children.Add(open); root.Children.Add(buttons);
+        open.Style = DialogKit.Style("PrimaryButton") ?? open.Style;
+        open.IsEnabled = false; OrganizationDialogUi.Actions(this, root, cancel, open);
         _results.SelectionChanged += (_, _) => open.IsEnabled = Result is not null;
         _results.MouseDoubleClick += (_, _) => { if (Result is not null) DialogResult = true; };
         _results.KeyDown += (_, e) => { if (e.Key == Key.Enter && Result is not null) { DialogResult = true; e.Handled = true; } };
         var panel = new FrameworkElementFactory(typeof(StackPanel)); panel.SetValue(FrameworkElement.MarginProperty, new Thickness(8, 10, 8, 10));
-        var title = new FrameworkElementFactory(typeof(TextBlock)); title.SetBinding(TextBlock.TextProperty, new Binding(nameof(NotebookSearchResult.Location)));
-        title.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold); title.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); panel.AppendChild(title);
+        var location = new FrameworkElementFactory(typeof(TextBlock)); location.SetBinding(TextBlock.TextProperty, new Binding(nameof(NotebookSearchResult.Location)));
+        location.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold); location.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); panel.AppendChild(location);
         var snippet = new FrameworkElementFactory(typeof(TextBlock)); snippet.SetBinding(TextBlock.TextProperty, new Binding(nameof(NotebookSearchResult.Snippet)));
-        snippet.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); snippet.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 4, 0, 0)); panel.AppendChild(snippet);
+        snippet.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); snippet.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 4, 0, 0));
+        snippet.SetValue(TextBlock.ForegroundProperty, DialogKit.Muted); snippet.SetValue(TextBlock.FontSizeProperty, 13d); panel.AppendChild(snippet);
         _results.ItemTemplate = new DataTemplate { VisualTree = panel }; AutomationProperties.SetName(_results, L.Text("Controls.NotebookSearch.Results"));
         ScrollViewer.SetHorizontalScrollBarVisibility(_results, ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(_results, ScrollBarVisibility.Auto);
-        root.Children.Add(_results); Content = root;
+        _results.Margin = new Thickness(0); _results.Padding = new Thickness(6);
+        var card = DialogKit.CardBorder(_results, 0); card.Padding = new Thickness(0); card.ClipToBounds = true; root.Children.Add(card);
         _bookmarks.IsChecked = bookmarksOnly;
         void Queue() { _search?.Cancel(); _debounce.Stop(); _debounce.Start(); }
         _query.TextChanged += (_, _) => Queue(); _bookmarks.Checked += (_, _) => Queue(); _bookmarks.Unchecked += (_, _) => Queue();

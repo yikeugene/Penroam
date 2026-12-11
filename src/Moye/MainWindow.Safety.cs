@@ -126,24 +126,28 @@ public partial class MainWindow
 
     private IReadOnlyList<NotebookDocument> ChooseRestoreDocuments(IReadOnlyList<NotebookDocument> documents)
     {
-        var window = CreateLocalizedSafetyWindow("Shell.ChooseRestoreNotebooks", 640, 540);
-        var layout = new DockPanel { Margin = new Thickness(24) };
-        var instruction = CreateLocalizedSafetyText("Shell.ChooseRestoreDescription");
-        DockPanel.SetDock(instruction, Dock.Top); layout.Children.Add(instruction);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal };
-        DockPanel.SetDock(actions, Dock.Bottom); layout.Children.Add(actions);
+        var window = CreateLocalizedSafetyWindow("Shell.ChooseRestoreNotebooks", 640, 560);
+        var stack = new StackPanel();
+        var list = DialogKit.CardBorder(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }, 0);
+        list.Padding = new Thickness(16, 6, 16, 6);
+        var shell = DialogKit.Compose(window, L.Text("Shell.ChooseRestoreNotebooks"), " ", list);
+        L.Bind(shell.Title, TextBlock.TextProperty, "Shell.ChooseRestoreNotebooks");
+        L.Bind(shell.Subtitle, TextBlock.TextProperty, "Shell.ChooseRestoreDescription"); shell.Subtitle.Visibility = Visibility.Visible;
         var boxes = documents.Select(document =>
         {
             var box = new CheckBox { Tag = document, IsChecked = true, MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
             L.Bind(box, ContentControl.ContentProperty, document.Pages.Count == 1 ? "Shell.RestoreNotebookChoiceOne" : "Shell.RestoreNotebookChoice", document.Title, document.Pages.Count);
             return box;
         }).ToArray();
-        actions.Children.Add(CreateLocalizedSafetyButton("Shell.SelectAll", (_, _) => { foreach (var box in boxes) box.IsChecked = true; }));
-        actions.Children.Add(CreateLocalizedSafetyButton("Shell.Clear", (_, _) => { foreach (var box in boxes) box.IsChecked = false; }));
-        actions.Children.Add(CreateLocalizedSafetyButton("Shell.RestoreSelected", (_, _) => window.DialogResult = true));
-        var stack = new StackPanel(); foreach (var box in boxes) stack.Children.Add(box);
-        layout.Children.Add(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        window.Content = layout;
+        var selectAll = CreateLocalizedSafetyButton("Shell.SelectAll", (_, _) => { foreach (var box in boxes) box.IsChecked = true; });
+        var clear = CreateLocalizedSafetyButton("Shell.Clear", (_, _) => { foreach (var box in boxes) box.IsChecked = false; });
+        selectAll.Margin = new Thickness(0, 0, 8, 0); clear.Margin = new Thickness(0);
+        shell.Leading.Children.Add(selectAll); shell.Leading.Children.Add(clear);
+        var cancel = CreateLocalizedSafetyButton("Shell.Cancel", (_, _) => window.DialogResult = false); cancel.IsCancel = true;
+        var restore = CreateLocalizedSafetyButton("Shell.RestoreSelected", (_, _) => window.DialogResult = true);
+        restore.Style = TryFindResource("PrimaryButton") as Style ?? restore.Style;
+        foreach (var button in new[] { cancel, restore }) { button.MinWidth = 96; button.Margin = new Thickness(8, 0, 0, 0); shell.Actions.Children.Add(button); }
+        foreach (var box in boxes) stack.Children.Add(box);
         return window.ShowDialog() == true ? boxes.Where(box => box.IsChecked == true).Select(box => (NotebookDocument)box.Tag).ToArray() : [];
     }
 
@@ -160,19 +164,25 @@ public partial class MainWindow
         CommitEditors(); ClearTouches();
         var drafts = await _draftRecovery.ReadAsync();
         var deleted = await _localSafety.ListAsync();
-        var window = CreateLocalizedSafetyWindow("Shell.SafetyCenter", 760, 660);
-        var layout = new DockPanel { Margin = new Thickness(22) };
-        var summary = CreateLocalizedSafetyText("Shell.SafetySummary",
+        var window = CreateLocalizedSafetyWindow("Shell.SafetyCenter", 760, 680);
+        var layout = new DockPanel();
+        var shell = DialogKit.Compose(window, L.Text("Shell.SafetyCenter"), " ", layout);
+        L.Bind(shell.Title, TextBlock.TextProperty, "Shell.SafetyCenter");
+        L.Bind(shell.Subtitle, TextBlock.TextProperty, "Shell.SafetySummary",
             L.M("Shell.LastAutomaticBackup", _workspace.LastBackupUtc is { } lastBackup ? (object)lastBackup.ToLocalTime().ToString("g") : L.M("Shell.NeverBackedUp")),
             _workspace.LastBackupError.Length > 0 ? L.M("Shell.BackupError", _workspace.LastBackupError) : L.M(_workspace.BackupEnabled ? "Shell.AutomaticBackupsEnabled" : "Shell.AutomaticBackupsDisabled"),
             _draftRecovery.LastError is { } error ? (object)L.M("Shell.DraftRecoveryError", error) : "");
-        DockPanel.SetDock(summary, Dock.Top); layout.Children.Add(summary);
-        var actions = new WrapPanel(); DockPanel.SetDock(actions, Dock.Top); layout.Children.Add(actions);
-        actions.Children.Add(CreateLocalizedSafetyButton("Shell.BackupSettings", (_, _) => { window.Close(); WorkspaceSettingsClick(this, new()); }));
-        actions.Children.Add(CreateLocalizedSafetyButton("Shell.BackupAllNow", async (_, _) => { window.Close(); await BackupWithProgressAsync(true); }));
+        shell.Subtitle.Visibility = Visibility.Visible;
+        var actions = new WrapPanel { Margin = new Thickness(0, 0, 0, 16) }; DockPanel.SetDock(actions, Dock.Top); layout.Children.Add(actions);
+        var backupNow = CreateLocalizedSafetyButton("Shell.BackupAllNow", async (_, _) => { window.Close(); await BackupWithProgressAsync(true); });
+        backupNow.Style = TryFindResource("PrimaryButton") as Style ?? backupNow.Style;
+        actions.Children.Add(backupNow);
         actions.Children.Add(CreateLocalizedSafetyButton("Shell.RestoreBackupAction", (_, _) => { window.Close(); RestoreSelectedClick(this, new()); }));
-        var tabs = new TabControl { Margin = new Thickness(0, 12, 0, 0) }; layout.Children.Add(tabs);
-        var draftPanel = new DockPanel { Margin = new Thickness(12) };
+        actions.Children.Add(CreateLocalizedSafetyButton("Shell.BackupSettings", (_, _) => { window.Close(); WorkspaceSettingsClick(this, new()); }));
+        var close = CreateLocalizedSafetyButton("Shell.Done", (_, _) => window.Close()); close.IsCancel = true; close.MinWidth = 96; close.Margin = new Thickness(8, 0, 0, 0);
+        shell.Actions.Children.Add(close);
+        var tabs = new TabControl(); layout.Children.Add(tabs);
+        var draftPanel = new DockPanel();
         var draftNote = CreateLocalizedSafetyText("Shell.DraftRecoveryDescription");
         DockPanel.SetDock(draftNote, Dock.Top); draftPanel.Children.Add(draftNote);
         var draftList = CreateSafetyList(drafts.Select(file => new SafetyListItem(L.M("Shell.RecoveryDraftItem", file.Draft.Document.Title, file.Draft.CapturedUtc.ToLocalTime()), file)).ToArray());
@@ -194,11 +204,11 @@ public partial class MainWindow
             try { await _draftRecovery.ForgetAsync(file); window.Close(); SafetyCenterClick(this, new()); }
             catch (Exception ex) { MessageBox.Show(window, ex.Message, L.Text("Shell.DraftKept")); }
         }));
-        draftPanel.Children.Add(draftList);
+        draftPanel.Children.Add(SafetyListCard(draftList));
         var draftTab = new TabItem { Content = draftPanel, MinHeight = 44 };
         L.Bind(draftTab, HeaderedContentControl.HeaderProperty, "Shell.InterruptedDrafts", drafts.Count);
         tabs.Items.Add(draftTab);
-        var deletedPanel = new DockPanel { Margin = new Thickness(12) };
+        var deletedPanel = new DockPanel();
         var deletedNote = CreateLocalizedSafetyText("Shell.DeletedRecoveryDescription");
         DockPanel.SetDock(deletedNote, Dock.Top); deletedPanel.Children.Add(deletedNote);
         var deletedList = CreateSafetyList(deleted.Select(entry => new SafetyListItem(L.M(entry.PageCount == 1 ? "Shell.DeletedSnapshotItemOne" : "Shell.DeletedSnapshotItem", entry.Title, LocalizedDeletionReason(entry.Reason), entry.PageCount, entry.DeletedUtc.ToLocalTime()), entry)).ToArray());
@@ -218,11 +228,11 @@ public partial class MainWindow
             if (MessageBox.Show(window, L.Text("Shell.DeleteRecoveryCopyConfirm"), L.Text("Shell.DeleteRecoveryCopyTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             _localSafety.Delete(entry); window.Close(); SafetyCenterClick(this, new());
         }));
-        deletedPanel.Children.Add(deletedList);
+        deletedPanel.Children.Add(SafetyListCard(deletedList));
         var deletedTab = new TabItem { Content = deletedPanel, MinHeight = 44 };
         L.Bind(deletedTab, HeaderedContentControl.HeaderProperty, "Shell.RecentlyDeleted", deleted.Count);
         tabs.Items.Add(deletedTab);
-        window.Content = layout; window.ShowDialog(); await RefreshRecoveryNoticeAsync();
+        window.ShowDialog(); await RefreshRecoveryNoticeAsync();
     }
 
     private Window CreateLocalizedSafetyWindow(string key, double width, double height)
@@ -234,7 +244,7 @@ public partial class MainWindow
 
     private static TextBlock CreateLocalizedSafetyText(string key, params object?[] args)
     {
-        var text = WorkspaceDialogUi.Text("");
+        var text = WorkspaceDialogUi.Text(""); text.Margin = new Thickness(0, 0, 0, 12);
         L.Bind(text, TextBlock.TextProperty, key, args);
         return text;
     }
@@ -244,6 +254,13 @@ public partial class MainWindow
         var button = WorkspaceDialogUi.Button("", action);
         L.Bind(button, ContentControl.ContentProperty, key);
         return button;
+    }
+
+    private static Border SafetyListCard(ListBox list)
+    {
+        list.Padding = new Thickness(6);
+        var card = DialogKit.CardBorder(list, 0); card.Padding = new Thickness(0); card.ClipToBounds = true;
+        return card;
     }
 
     private static ListBox CreateSafetyList(IEnumerable<SafetyListItem> items)

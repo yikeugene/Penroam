@@ -4747,4 +4747,28 @@ PDF 與筆記會保持原始大小。</value>
   <data name="Messages.Import.AttachmentTooLarge" xml:space="preserve">
     <value>這個附件超過可編輯筆記備份的 512 MiB 上限。請選擇較小的來源檔案。</value>
   </data>
+  <data name="Controls.Workspace.Subtitle" xml:space="preserve">
+    <value>這些設定只套用於此裝置，不會包含在筆記本備份中。</value>
+  </data>
+  <data name="Controls.Workspace.Browse" xml:space="preserve">
+    <value>瀏覽…</value>
+  </data>
+  <data name="Controls.Workspace.IntervalRange" xml:space="preserve">
+    <value>1 至 168 小時</value>
+  </data>
+  <data name="Controls.Workspace.RetentionRange" xml:space="preserve">
+    <value>1 至 100 份備份</value>
+  </data>
+  <data name="Controls.Preset.Subtitle" xml:space="preserve">
+    <value>選擇「儲存並使用」後才會套用變更。</value>
+  </data>
+  <data name="Controls.Preset.PenGroup" xml:space="preserve">
+    <value>筆</value>
+  </data>
+  <data name="Controls.Preset.InkGroup" xml:space="preserve">
+    <value>墨水</value>
+  </data>
+  <data name="Controls.Preset.BehaviourGroup" xml:space="preserve">
+    <value>書寫行為</value>
+  </data>
 </root>

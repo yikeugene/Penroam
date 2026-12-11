@@ -10,32 +10,41 @@ namespace Moye.Controls;
 
 internal static class OrganizationDialogUi
 {
-    public static StackPanel Initialize(Window window, Window owner, string title, double width = 520)
+    public static StackPanel Initialize(Window window, Window owner, string title, double width = 520, string? subtitle = null)
     {
-        window.Owner = owner?.IsLoaded == true ? owner : null; window.Title = title; window.Width = width; window.SizeToContent = SizeToContent.Height;
-        window.MaxHeight = SystemParameters.WorkArea.Height; window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        window.ShowInTaskbar = false; window.Background = Brushes.White;
-        var panel = new StackPanel { Margin = new Thickness(24) };
-        panel.Children.Add(new TextBlock { Text = title, FontSize = 23, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 18), TextWrapping = TextWrapping.Wrap });
-        window.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        DialogKit.Prepare(window, owner, title, width, double.NaN);
+        var panel = new StackPanel { Margin = new Thickness(DialogKit.Gutter, 20, DialogKit.Gutter, 12) };
+        DialogKit.Compose(window, title, subtitle, DialogKit.Scroll(panel), padBody: false);
         return panel;
     }
     public static Button Button(Window window, string text, Action action)
     {
         var button = new Button { Content = text, MinHeight = 44, MinWidth = 80, Margin = new Thickness(3), Padding = new Thickness(14, 8, 14, 8) };
+        if (DialogKit.Style("SecondaryButton") is { } style) button.Style = style;
         AutomationProperties.SetName(button, text); button.Click += (_, _) => action(); return button;
+    }
+    /// <summary>Moves closing actions into the dialog footer; dialogs without one keep them at the end of the panel.</summary>
+    public static void Actions(Window window, Panel panel, params Button[] buttons)
+    {
+        if (DialogKit.LayoutOf(window) is { } layout)
+        {
+            foreach (var button in buttons) { button.Margin = new Thickness(8, 0, 0, 0); button.MinWidth = Math.Max(button.MinWidth, 96); layout.Actions.Children.Add(button); }
+            return;
+        }
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+        foreach (var button in buttons) row.Children.Add(button);
+        panel.Children.Add(row);
     }
     public static void Finish(Window window, Panel panel)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         var cancel = Button(window, L.Text("Controls.Common.Cancel"), () => window.DialogResult = false); cancel.IsCancel = true;
         var apply = Button(window, L.Text("Controls.Common.Apply"), () => window.DialogResult = true); apply.IsDefault = true;
-        row.Children.Add(cancel); row.Children.Add(apply); panel.Children.Add(row);
+        Actions(window, panel, cancel, apply);
     }
     public static TextBox Field(Panel panel, string label, string text)
     {
-        var input = new TextBox { Text = text, MaxLength = 160, Margin = new Thickness(0, 5, 0, 14), MinHeight = 44 };
-        AutomationProperties.SetName(input, label); panel.Children.Add(new Label { Content = label, Target = input }); panel.Children.Add(input); return input;
+        var input = new TextBox { Text = text, MaxLength = 160, MinHeight = 44 };
+        panel.Children.Add(DialogKit.Field(label, input)); return input;
     }
 }
 
@@ -121,10 +130,9 @@ public sealed class PageOrganizationTransferDialog : Window
         panel.Children.Add(new Label { Content = L.Text("Controls.Organization.Notebook") }); panel.Children.Add(_notebooks);
         panel.Children.Add(new Label { Content = L.Text("Controls.Common.Section") }); panel.Children.Add(_sections); panel.Children.Add(_copy); panel.Children.Add(_status);
         AutomationProperties.SetName(_notebooks, L.Text("Controls.Organization.DestinationNotebook")); AutomationProperties.SetName(_sections, L.Text("Controls.Common.DestinationSection"));
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Cancel"), () => DialogResult = false); cancel.IsCancel = true;
-        _apply = OrganizationDialogUi.Button(this, L.Text("Controls.Organization.Transfer"), () => DialogResult = true); _apply.IsEnabled = false;
-        actions.Children.Add(cancel); actions.Children.Add(_apply); panel.Children.Add(actions);
+        _apply = OrganizationDialogUi.Button(this, L.Text("Controls.Organization.Transfer"), () => DialogResult = true); _apply.IsEnabled = false; _apply.Style = DialogKit.Style("PrimaryButton") ?? _apply.Style;
+        OrganizationDialogUi.Actions(this, panel, cancel, _apply);
         _notebooks.SelectionChanged += async (_, _) =>
         {
             _apply.IsEnabled = false; _sections.ItemsSource = null;

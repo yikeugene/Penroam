@@ -23,7 +23,7 @@ public sealed class DocumentSelectionDialog : Window
     private readonly ListCollectionView _view;
     private readonly bool _importing;
     private readonly ListBox _list = new();
-    private readonly TextBlock _count = new() { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+    private readonly TextBlock _count = new() { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 12, 0) };
     private readonly TextBlock _empty = new() { Text = L.Text("Controls.DocumentSelection.NoMatches"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Firebrick, MinHeight = 24 };
     private readonly TextBlock _previewLabel = new() { Text = L.Text("Controls.DocumentSelection.PreviewHint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
@@ -31,8 +31,8 @@ public sealed class DocumentSelectionDialog : Window
     private readonly ComboBox _destination = new() { DisplayMemberPath = nameof(ImportDestination.Title), MinHeight = 44 };
     private ComboBox? _scope;
     private readonly TextBox _search = new() { MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly TextBox _range = new() { Width = 130, MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _bookmarked = new() { Content = L.Text("Controls.DocumentSelection.BookmarkedOnly"), MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly TextBox _range = new() { Width = 160, MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _bookmarked = new() { Content = L.Text("Controls.DocumentSelection.BookmarkedOnly"), MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
     private Button? _selectAll, _clear;
     private HashSet<int>? _rangeIndexes;
     private string _appliedRange = "", _filterError = "";
@@ -56,66 +56,71 @@ public sealed class DocumentSelectionDialog : Window
     public DocumentSelectionDialog(Window owner, string title, IReadOnlyList<NotePage> pages, PagePreviewRenderer renderer,
         NotebookDocument? notebook, string? currentPageId, string? currentSectionId, bool importing, string? suggestedTitle = null)
     {
-        Owner = owner; Title = title; Width = 900; Height = 740; MinWidth = 660; MinHeight = importing ? 500 : 560;
+        DialogKit.Prepare(this, null, title, 900, 740);
+        Owner = owner; MinWidth = 660; MinHeight = 560;
         MaxWidth = Math.Max(660, SystemParameters.WorkArea.Width - 24); MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 24);
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false; Background = Brushes.White;
         _renderer = renderer; _currentSectionId = currentSectionId; _currentPageId = currentPageId; _importing = importing;
         var sections = notebook?.Sections.ToDictionary(section => section.Id, section => section.Title) ?? [];
         _choices = pages.Select((page, index) => new PageChoice(page.Snapshot(), index + 1,
-            L.Text("Controls.Common.PageNumber", index + 1) + (string.IsNullOrWhiteSpace(page.Title) ? "" : $" · {page.Title}") +
-            (!importing && sections.TryGetValue(page.SectionId, out var section) ? $" · {section}" : ""))
+            L.Text("Controls.Common.PageNumber", index + 1),
+            string.Join(" · ", new[] { page.Title, !importing && sections.TryGetValue(page.SectionId, out var section) ? section : "" }.Where(part => !string.IsNullOrWhiteSpace(part))))
             { Included = true }).ToList();
         _view = new ListCollectionView(_choices);
-        var root = new Grid { Margin = new Thickness(22) };
-        root.RowDefinitions.Add(new() { Height = GridLength.Auto }); root.RowDefinitions.Add(new()); root.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        var header = new StackPanel();
-        header.Children.Add(new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.SemiBold });
-        header.Children.Add(new TextBlock { Text = importing ? L.Text("Controls.DocumentSelection.ImportHint") : L.Text("Controls.DocumentSelection.ExportHint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 10) });
-        if (!importing)
-        {
-            AddExportFilters(header, notebook);
-        }
-        var selection = new WrapPanel();
-        _selectAll = AddButton(selection, L.Text(importing ? "Controls.Common.SelectAll" : "Controls.DocumentSelection.SelectAllFiltered"), () => ApplySelection(_ => true), "SelectAllDocumentPages");
-        _clear = AddButton(selection, L.Text(importing ? "Controls.DocumentSelection.Clear" : "Controls.DocumentSelection.ClearFiltered"), () => ApplySelection(_ => false), "ClearDocumentPages");
-        if (importing)
-        {
-            _range.Width = 155; _range.Margin = new Thickness(8, 0, 8, 0); _range.ToolTip = L.Text("Controls.DocumentSelection.RangeHelp");
-            Identify(_range, "ImportRangeSelection", L.Text("Controls.DocumentSelection.Range")); selection.Children.Add(_range);
-            AddButton(selection, L.Text("Controls.DocumentSelection.ApplyRange"), ApplyRange, "ApplyImportRange");
-        }
+
+        var body = new Grid();
+        body.RowDefinitions.Add(new() { Height = GridLength.Auto }); body.RowDefinitions.Add(new()); body.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        var filters = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        if (!importing) AddExportFilters(filters, notebook);
         else
         {
-            Identify(_bookmarked, "ExportBookmarkedFilter", L.Text("Controls.DocumentSelection.BookmarkedOnly"));
-            _bookmarked.Margin = new Thickness(8, 0, 0, 0); selection.Children.Add(_bookmarked);
-            _bookmarked.Checked += (_, _) => RefreshFilter(); _bookmarked.Unchecked += (_, _) => RefreshFilter();
+            _range.ToolTip = L.Text("Controls.DocumentSelection.RangeHelp");
+            Identify(_range, "ImportRangeSelection", L.Text("Controls.DocumentSelection.Range"));
+            filters.Children.Add(RangeRow(L.Text("Controls.DocumentSelection.Range"), AddButton(null, L.Text("Controls.DocumentSelection.ApplyRange"), ApplyRange, "ApplyImportRange")));
         }
-        header.Children.Add(selection); header.Children.Add(_count);
-        root.Children.Add(header);
-        var body = new Grid(); body.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); body.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetRow(body, 1); root.Children.Add(body);
-        _list.ItemsSource = _view; _list.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        body.Children.Add(filters);
+
+        // One card holds the result count, the selectable list and the large preview.
+        var results = new Grid();
+        results.RowDefinitions.Add(new() { Height = GridLength.Auto }); results.RowDefinitions.Add(new() { Height = GridLength.Auto }); results.RowDefinitions.Add(new());
+        var resultsHeader = new DockPanel { Margin = new Thickness(16, 8, 10, 8) };
+        var selection = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(selection, Dock.Right);
+        _selectAll = AddButton(selection, L.Text(importing ? "Controls.Common.SelectAll" : "Controls.DocumentSelection.SelectAllFiltered"), () => ApplySelection(_ => true), "SelectAllDocumentPages");
+        _clear = AddButton(selection, L.Text(importing ? "Controls.DocumentSelection.Clear" : "Controls.DocumentSelection.ClearFiltered"), () => ApplySelection(_ => false), "ClearDocumentPages");
+        _selectAll.Style = _clear.Style = TryFindResource("TonalButton") as Style;
+        _clear.Margin = new Thickness(6, 0, 0, 0); _selectAll.Margin = new Thickness(0);
+        resultsHeader.Children.Add(selection); _count.VerticalAlignment = VerticalAlignment.Center; resultsHeader.Children.Add(_count);
+        results.Children.Add(resultsHeader);
+        var rule = DialogKit.Divider(); rule.Margin = new Thickness(0); Grid.SetRow(rule, 1); results.Children.Add(rule);
+        var split = new Grid(); Grid.SetRow(split, 2); results.Children.Add(split);
+        split.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); split.ColumnDefinitions.Add(new() { Width = new GridLength(1) });
+        split.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+
+        _list.ItemsSource = _view; _list.HorizontalContentAlignment = HorizontalAlignment.Stretch; _list.Padding = new Thickness(6);
         Identify(_list, "DocumentPageList", L.Text("Controls.DocumentSelection.PageList"));
         VirtualizingPanel.SetIsVirtualizing(_list, true); VirtualizingPanel.SetVirtualizationMode(_list, VirtualizationMode.Recycling);
         ScrollViewer.SetCanContentScroll(_list, true);
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
-        var row = new FrameworkElementFactory(typeof(DockPanel));
-        var checkbox = new FrameworkElementFactory(typeof(CheckBox)); checkbox.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, new Binding(nameof(PageChoice.Included)) { Mode = BindingMode.TwoWay });
-        checkbox.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(PageChoice.Label))); checkbox.SetValue(MinWidthProperty, 44d); checkbox.SetValue(MinHeightProperty, 96d); row.AppendChild(checkbox);
-        var thumbnail = new FrameworkElementFactory(typeof(Image)); thumbnail.SetValue(WidthProperty, 64d); thumbnail.SetValue(HeightProperty, 90d); thumbnail.SetValue(MarginProperty, new Thickness(0, 4, 10, 4)); thumbnail.SetBinding(Image.SourceProperty, new Binding(nameof(PageChoice.Thumbnail)));
-        thumbnail.AddHandler(LoadedEvent, new RoutedEventHandler(ThumbnailLoaded)); row.AppendChild(thumbnail);
-        var label = new FrameworkElementFactory(typeof(TextBlock)); label.SetBinding(TextBlock.TextProperty, new Binding(nameof(PageChoice.Label))); label.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center); label.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); row.AppendChild(label);
-        _list.ItemTemplate = new DataTemplate { VisualTree = row };
+        _list.ItemTemplate = PageRowTemplate();
         _list.SelectionChanged += async (_, _) =>
         {
             _previewCancellation?.Cancel(); _preview.Source = null; _previewLabel.Text = L.Text("Controls.DocumentSelection.PreviewHint");
             if (_list.SelectedItem is PageChoice choice) await PreviewAsync(choice);
         };
-        var listPanel = new Grid { Margin = new Thickness(0, 0, 16, 0) }; listPanel.Children.Add(_list); listPanel.Children.Add(_empty); body.Children.Add(listPanel);
-        var previewPanel = new DockPanel(); Grid.SetColumn(previewPanel, 1); body.Children.Add(previewPanel);
+        _empty.Foreground = DialogKit.Muted; _empty.TextAlignment = TextAlignment.Center;
+        var listPanel = new Grid(); listPanel.Children.Add(_list); listPanel.Children.Add(_empty); split.Children.Add(listPanel);
+        var separator = new Border { Background = DialogKit.Stroke }; Grid.SetColumn(separator, 1); split.Children.Add(separator);
+        var previewPanel = new DockPanel { Background = DialogKit.Brush("Workspace", 236, 237, 232) }; Grid.SetColumn(previewPanel, 2); split.Children.Add(previewPanel);
+        _previewLabel.Margin = new Thickness(16, 12, 16, 8); _previewLabel.FontWeight = FontWeights.SemiBold; _previewLabel.Foreground = DialogKit.Ink;
         DockPanel.SetDock(_previewLabel, Dock.Top); previewPanel.Children.Add(_previewLabel);
-        previewPanel.Children.Add(new ScrollViewer { Content = _preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = new SolidColorBrush(Color.FromRgb(242, 241, 237)) });
-        var footer = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; Grid.SetRow(footer, 2); root.Children.Add(footer);
+        _preview.Margin = new Thickness(16, 0, 16, 16); _preview.HorizontalAlignment = HorizontalAlignment.Center;
+        if (TryFindResource("PaperShadow") is System.Windows.Media.Effects.Effect shadow) _preview.Effect = shadow;
+        previewPanel.Children.Add(new ScrollViewer { Content = _preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+        var card = DialogKit.CardBorder(results, 0); card.Padding = new Thickness(0); card.ClipToBounds = true;
+        Grid.SetRow(card, 1); body.Children.Add(card);
+
+        var layout = DialogKit.Compose(this, title, L.Text(importing ? "Controls.DocumentSelection.ImportHint" : "Controls.DocumentSelection.ExportHint"), body);
+        layout.Body.Padding = new Thickness(DialogKit.Gutter, 14, DialogKit.Gutter, 14);
         if (importing)
         {
             var destinations = notebook?.Sections.Select(section => new ImportDestination(ImportDestinationKind.Section, section.Title, section.Id)).ToList() ?? [];
@@ -124,17 +129,17 @@ public sealed class DocumentSelectionDialog : Window
             _destination.ItemsSource = destinations;
             _destination.SelectedItem = destinations.FirstOrDefault(item => item.SectionId == currentSectionId) ?? destinations.Last();
             _newTitle.Text = suggestedTitle ?? "Imported document";
-            var placement = new Grid(); placement.ColumnDefinitions.Add(new()); placement.ColumnDefinitions.Add(new());
-            _destination.Margin = new Thickness(0, 0, 8, 0); placement.Children.Add(_destination); Grid.SetColumn(_position, 1); placement.Children.Add(_position);
-            footer.Children.Add(new TextBlock { Text = L.Text("Controls.DocumentSelection.Destination"), Margin = new Thickness(0, 0, 0, 4) }); footer.Children.Add(placement);
-            _newTitle.Margin = new Thickness(0, 8, 0, 0); footer.Children.Add(_newTitle);
             AutomationProperties.SetName(_destination, L.Text("Controls.DocumentSelection.ImportDestination")); AutomationProperties.SetName(_position, L.Text("Controls.DocumentSelection.Placement")); AutomationProperties.SetName(_newTitle, L.Text("Controls.DocumentSelection.NewName"));
+            var destination = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+            destination.Children.Add(DialogKit.FieldPair((L.Text("Controls.DocumentSelection.Destination"), _destination, null), (L.Text("Controls.DocumentSelection.Placement"), _position, null)));
+            _newTitle.Margin = new Thickness(0, 8, 0, 0); destination.Children.Add(_newTitle);
+            Grid.SetRow(destination, 2); body.Children.Add(destination);
             _destination.SelectionChanged += (_, _) => UpdateDestination(); UpdateDestination();
         }
-        footer.Children.Add(_message);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        actions.Children.Add(new Button { Content = L.Text("Controls.Common.Cancel"), IsCancel = true, MinHeight = 44, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0), Style = TryFindResource("SecondaryButton") as Style });
-        _accept = new Button { Content = importing ? L.Text("Controls.DocumentSelection.Import") : L.Text("Controls.DocumentSelection.Export"), MinHeight = 44, IsDefault = true, Margin = new Thickness(8, 0, 0, 0), Style = TryFindResource("PrimaryButton") as Style };
+        _message.Foreground = DialogKit.Danger; _message.VerticalAlignment = VerticalAlignment.Center; _message.Margin = new Thickness(0, 0, 12, 0); _message.FontSize = 13;
+        var footer = (Grid)layout.Message.Parent; footer.Children.Remove(layout.Message); Grid.SetColumn(_message, 1); footer.Children.Add(_message);
+        layout.Actions.Children.Add(DialogKit.Secondary(L.Text("Controls.Common.Cancel"), isCancel: true));
+        _accept = DialogKit.Primary(importing ? L.Text("Controls.DocumentSelection.Import") : L.Text("Controls.DocumentSelection.Export"));
         Identify(_accept, "AcceptDocumentPages", _accept.Content.ToString()!);
         _accept.Click += (_, _) =>
         {
@@ -143,7 +148,7 @@ public sealed class DocumentSelectionDialog : Window
             if (importing && Destination?.Kind != ImportDestinationKind.Section && string.IsNullOrWhiteSpace(NewTitle)) { _message.Text = L.Text("Controls.DocumentSelection.NameRequired"); return; }
             DialogResult = true;
         };
-        actions.Children.Add(_accept); footer.Children.Add(actions); Content = root;
+        layout.Actions.Children.Add(_accept);
         _range.TextChanged += (_, _) =>
         {
             if (_updating) return;
@@ -163,6 +168,39 @@ public sealed class DocumentSelectionDialog : Window
         else RefreshFilter();
     }
 
+    /// <summary>A page row: checkbox, framed thumbnail, page number and its title or section.</summary>
+    private DataTemplate PageRowTemplate()
+    {
+        var row = new FrameworkElementFactory(typeof(DockPanel));
+        var checkbox = new FrameworkElementFactory(typeof(CheckBox)); checkbox.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, new Binding(nameof(PageChoice.Included)) { Mode = BindingMode.TwoWay });
+        checkbox.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(PageChoice.Label))); checkbox.SetValue(MinWidthProperty, 44d); checkbox.SetValue(MinHeightProperty, 96d);
+        checkbox.SetValue(PaddingProperty, new Thickness(0)); row.AppendChild(checkbox);
+        var frame = new FrameworkElementFactory(typeof(Border));
+        frame.SetValue(Border.BackgroundProperty, Brushes.White); frame.SetValue(Border.BorderBrushProperty, DialogKit.StrongStroke);
+        frame.SetValue(Border.BorderThicknessProperty, new Thickness(1)); frame.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
+        frame.SetValue(MarginProperty, new Thickness(4, 4, 14, 4)); frame.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        var thumbnail = new FrameworkElementFactory(typeof(Image)); thumbnail.SetValue(WidthProperty, 64d); thumbnail.SetValue(HeightProperty, 90d); thumbnail.SetBinding(Image.SourceProperty, new Binding(nameof(PageChoice.Thumbnail)));
+        thumbnail.AddHandler(LoadedEvent, new RoutedEventHandler(ThumbnailLoaded)); frame.AppendChild(thumbnail); row.AppendChild(frame);
+        var text = new FrameworkElementFactory(typeof(StackPanel)); text.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        var heading = new FrameworkElementFactory(typeof(TextBlock)); heading.SetBinding(TextBlock.TextProperty, new Binding(nameof(PageChoice.Heading)));
+        heading.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold); heading.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); text.AppendChild(heading);
+        var detail = new FrameworkElementFactory(typeof(TextBlock)); detail.SetBinding(TextBlock.TextProperty, new Binding(nameof(PageChoice.Detail)));
+        detail.SetValue(TextBlock.ForegroundProperty, DialogKit.Muted); detail.SetValue(TextBlock.FontSizeProperty, 12d); detail.SetValue(MarginProperty, new Thickness(0, 3, 0, 0));
+        detail.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); detail.SetValue(TextBlock.MaxHeightProperty, 54d); detail.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+        text.AppendChild(detail); row.AppendChild(text);
+        return new DataTemplate { VisualTree = row };
+    }
+
+    /// <summary>The page-range box with its inline label and action buttons.</summary>
+    private WrapPanel RangeRow(string label, params Button[] actions)
+    {
+        var row = new WrapPanel();
+        row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0), FontSize = 13, FontWeight = FontWeights.SemiBold });
+        _range.Width = 160; _range.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(_range);
+        foreach (var action in actions) { action.Margin = new Thickness(0, 0, 6, 0); row.Children.Add(action); }
+        return row;
+    }
+
     private void AddExportFilters(Panel header, NotebookDocument? notebook)
     {
         var scopes = new List<SectionFilter> { new(L.Text("Controls.DocumentSelection.ScopeNotebook")), new(L.Text("Controls.DocumentSelection.ScopePage"), CurrentPage: true) };
@@ -170,25 +208,25 @@ public sealed class DocumentSelectionDialog : Window
         _scope = new ComboBox { ItemsSource = scopes, DisplayMemberPath = nameof(SectionFilter.Title), MinHeight = 44, SelectedIndex = Math.Max(0, scopes.FindIndex(scope => scope.SectionId is not null && scope.SectionId == _currentSectionId)) };
         Identify(_scope, "ExportSectionFilter", L.Text("Controls.DocumentSelection.SectionFilter"));
         Identify(_search, "ExportSearchFilter", L.Text("Controls.DocumentSelection.SearchFilter"));
-        var filters = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-        filters.ColumnDefinitions.Add(new()); filters.ColumnDefinitions.Add(new());
-        var sectionPanel = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-        sectionPanel.Children.Add(new TextBlock { Text = L.Text("Controls.DocumentSelection.SectionFilter"), Margin = new Thickness(0, 0, 0, 4) }); sectionPanel.Children.Add(_scope); filters.Children.Add(sectionPanel);
-        var searchPanel = new StackPanel(); Grid.SetColumn(searchPanel, 1);
-        searchPanel.Children.Add(new TextBlock { Text = L.Text("Controls.DocumentSelection.SearchFilter"), Margin = new Thickness(0, 0, 0, 4) }); searchPanel.Children.Add(_search); filters.Children.Add(searchPanel); header.Children.Add(filters);
-        var rangePanel = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        rangePanel.Children.Add(new TextBlock { Text = L.Text("Controls.DocumentSelection.Range"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-        _range.Margin = new Thickness(0, 0, 8, 0); _range.ToolTip = L.Text("Controls.DocumentSelection.FilterRangeHelp");
-        Identify(_range, "ExportRangeFilter", L.Text("Controls.DocumentSelection.FilterRangeHelp")); rangePanel.Children.Add(_range);
-        AddButton(rangePanel, L.Text("Controls.DocumentSelection.FilterRange"), ApplyRange, "ApplyExportRange");
-        AddButton(rangePanel, L.Text("Controls.DocumentSelection.ResetFilters"), () =>
+        var filters = DialogKit.FieldPair((L.Text("Controls.DocumentSelection.SectionFilter"), _scope, null), (L.Text("Controls.DocumentSelection.SearchFilter"), _search, null), 12);
+        filters.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) }); filters.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Identify(_bookmarked, "ExportBookmarkedFilter", L.Text("Controls.DocumentSelection.BookmarkedOnly"));
+        _bookmarked.Margin = new Thickness(0); Grid.SetColumn(_bookmarked, 4); Grid.SetRow(_bookmarked, 1); filters.Children.Add(_bookmarked);
+        _bookmarked.Checked += (_, _) => RefreshFilter(); _bookmarked.Unchecked += (_, _) => RefreshFilter();
+        header.Children.Add(filters);
+        _range.ToolTip = L.Text("Controls.DocumentSelection.FilterRangeHelp");
+        Identify(_range, "ExportRangeFilter", L.Text("Controls.DocumentSelection.FilterRangeHelp"));
+        var apply = AddButton(null, L.Text("Controls.DocumentSelection.FilterRange"), ApplyRange, "ApplyExportRange");
+        var reset = AddButton(null, L.Text("Controls.DocumentSelection.ResetFilters"), () =>
         {
             _updating = true;
             try { _scope.SelectedIndex = 0; _search.Clear(); _range.Clear(); _bookmarked.IsChecked = false; _appliedRange = ""; _rangeIndexes = null; _rangeValid = true; _filterError = ""; }
             finally { _updating = false; }
             RefreshFilter();
         }, "ResetExportFilters");
-        header.Children.Add(rangePanel);
+        reset.Style = TryFindResource("TonalButton") as Style;
+        var range = RangeRow(L.Text("Controls.DocumentSelection.Range"), apply, reset); range.Margin = new Thickness(0, 10, 0, 0);
+        header.Children.Add(range);
         _scope.SelectionChanged += (_, _) => RefreshFilter(); _search.TextChanged += (_, _) => RefreshFilter();
     }
 
@@ -257,10 +295,10 @@ public sealed class DocumentSelectionDialog : Window
     {
         AutomationProperties.SetAutomationId(control, id); AutomationProperties.SetName(control, name);
     }
-    private Button AddButton(Panel panel, string text, Action action, string id)
+    private Button AddButton(Panel? panel, string text, Action action, string id)
     {
         var button = new Button { Content = text, MinHeight = 44, Margin = new Thickness(0, 0, 6, 0), Style = TryFindResource("SecondaryButton") as Style };
-        Identify(button, id, text); button.Click += (_, _) => action(); panel.Children.Add(button); return button;
+        Identify(button, id, text); button.Click += (_, _) => action(); panel?.Children.Add(button); return button;
     }
     private sealed record SectionFilter(string Title, string? SectionId = null, bool CurrentPage = false);
     private async void ThumbnailLoaded(object sender, RoutedEventArgs e)
@@ -297,10 +335,12 @@ public sealed class DocumentSelectionDialog : Window
         catch (Exception ex) { if (!_closed && !cancellation.IsCancellationRequested) { _preview.Source = null; _previewLabel.Text = L.Text("Controls.Common.PreviewUnavailable", ex.Message); } }
         finally { if (ReferenceEquals(_previewCancellation, cancellation)) _previewCancellation = null; cancellation.Dispose(); }
     }
-    private sealed class PageChoice(NotePage page, int number, string label) : INotifyPropertyChanged
+    private sealed class PageChoice(NotePage page, int number, string heading, string detail) : INotifyPropertyChanged
     {
         private bool _included; private BitmapSource? _thumbnail;
-        public NotePage Page { get; } = page; public int Number { get; } = number; public string Label { get; } = label;
+        public NotePage Page { get; } = page; public int Number { get; } = number;
+        public string Heading { get; } = heading; public string Detail { get; } = detail;
+        public string Label { get; } = detail.Length == 0 ? heading : $"{heading} · {detail}";
         public bool Loading { get; set; }
         public bool Included { get => _included; set { if (_included == value) return; _included = value; Changed(); } }
         public BitmapSource? Thumbnail { get => _thumbnail; set { _thumbnail = value; Changed(); } }

@@ -20,7 +20,7 @@ public sealed class PdfExportLayoutDialog : Window
     private readonly TextBox _overlap = new() { MinHeight = 44, Text = "10", VerticalContentAlignment = VerticalAlignment.Center };
     private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 8) };
     private readonly TextBlock _error = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Firebrick, Margin = new Thickness(0, 6, 0, 6) };
-    private readonly SheetPreview _preview = new() { MinHeight = 200, Height = 230, Margin = new Thickness(0, 8, 0, 0) };
+    private readonly SheetPreview _preview = new() { MinHeight = 200, Height = 240 };
     private readonly ComboBox _page = new() { MinHeight = 44 };
     private readonly Button _accept;
     private CancellationTokenSource? _previewCancellation;
@@ -31,35 +31,34 @@ public sealed class PdfExportLayoutDialog : Window
 
     public PdfExportLayoutDialog(Window owner, IReadOnlyList<NotePage> pages, PagePreviewRenderer renderer)
     {
-        Owner = owner; Title = L.Text("Controls.PdfLayout.Title"); Width = 640; Height = 700; MinWidth = 520; MinHeight = 560;
-        MaxHeight = SystemParameters.WorkArea.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        DialogKit.Prepare(this, null, L.Text("Controls.PdfLayout.Title"), 640, 720);
+        Owner = owner; MinWidth = 520; MinHeight = 560; MaxHeight = SystemParameters.WorkArea.Height;
         _pages = pages; _renderer = renderer;
-        var root = new DockPanel { Margin = new Thickness(20) };
-        var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
-        footer.Children.Add(new Button { Content = L.Text("Controls.Common.Cancel"), IsCancel = true, MinHeight = 44, MinWidth = 90, Margin = new Thickness(8, 0, 0, 0), Style = TryFindResource("SecondaryButton") as Style });
-        _accept = new Button { Content = L.Text("Controls.PdfLayout.Save"), IsDefault = true, MinHeight = 44, Margin = new Thickness(8, 0, 0, 0), Style = TryFindResource("PrimaryButton") as Style };
-        _accept.Click += (_, _) => { if (_accept.IsEnabled) DialogResult = true; }; footer.Children.Add(_accept);
-        var body = new StackPanel(); root.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        body.Children.Add(new TextBlock { Text = L.Text("Controls.PdfLayout.Heading"), FontSize = 22, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
-        body.Children.Add(new TextBlock { Text = L.Text("Controls.PdfLayout.Intro"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) });
-        AddField(body, L.Text("Controls.PdfLayout.Layout"), _layout);
-        var settings = new Grid { Margin = new Thickness(0, 10, 0, 0) }; settings.ColumnDefinitions.Add(new()); settings.ColumnDefinitions.Add(new() { Width = new GridLength(150) });
-        var orientationPanel = new StackPanel { Margin = new Thickness(0, 0, 12, 0) }; AddField(orientationPanel, L.Text("Controls.PdfLayout.Orientation"), _orientation); settings.Children.Add(orientationPanel);
-        var overlapPanel = new StackPanel(); AddField(overlapPanel, L.Text("Controls.PdfLayout.Overlap"), _overlap); Grid.SetColumn(overlapPanel, 1); settings.Children.Add(overlapPanel); body.Children.Add(settings);
-        body.Children.Add(_summary); AddField(body, L.Text("Controls.PdfLayout.PreviewPage"), _page); body.Children.Add(_preview);
-        body.Children.Add(new TextBlock { Text = L.Text("Controls.PdfLayout.PrintHint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = Brushes.DimGray });
-        body.Children.Add(_error); Content = root;
+        var body = new StackPanel { Margin = new Thickness(DialogKit.Gutter, 20, DialogKit.Gutter, 8) };
+        var layout = DialogKit.Compose(this, L.Text("Controls.PdfLayout.Heading"), L.Text("Controls.PdfLayout.Intro"), DialogKit.Scroll(body), padBody: false);
+        layout.Actions.Children.Add(DialogKit.Secondary(L.Text("Controls.Common.Cancel"), isCancel: true));
+        _accept = DialogKit.Primary(L.Text("Controls.PdfLayout.Save"));
+        _accept.Click += (_, _) => { if (_accept.IsEnabled) DialogResult = true; }; layout.Actions.Children.Add(_accept);
+
+        var settings = new StackPanel();
+        settings.Children.Add(DialogKit.Field(L.Text("Controls.PdfLayout.Layout"), _layout));
+        settings.Children.Add(DialogKit.FieldPair((L.Text("Controls.PdfLayout.Orientation"), _orientation, null), (L.Text("Controls.PdfLayout.Overlap"), _overlap, null)));
+        // The sheet count is the decision this dialog exists for, so it reads as a highlighted result.
+        _summary.Margin = new Thickness(0); _summary.FontWeight = FontWeights.SemiBold; _summary.Foreground = DialogKit.Accent;
+        settings.Children.Add(new Border { Background = DialogKit.AccentSoft, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 16, 0, 0), Child = _summary });
+        body.Children.Add(DialogKit.Card(settings));
+
+        var preview = new StackPanel();
+        preview.Children.Add(DialogKit.Field(L.Text("Controls.PdfLayout.PreviewPage"), _page, bottom: 12));
+        preview.Children.Add(new Border { CornerRadius = new CornerRadius(8), ClipToBounds = true, Child = _preview });
+        var hint = DialogKit.Hint(L.Text("Controls.PdfLayout.PrintHint")); hint.Margin = new Thickness(0, 10, 0, 0); preview.Children.Add(hint);
+        body.Children.Add(DialogKit.Card(preview));
+        _error.Foreground = DialogKit.Danger; _error.Margin = new Thickness(0, 0, 0, 8); body.Children.Add(_error);
         _page.ItemsSource = pages.Select((page, index) => L.Text("Controls.PdfLayout.PageSize", index + 1, page.Width / PdfExportPagination.DipsPerMillimeter, page.Height / PdfExportPagination.DipsPerMillimeter)).ToArray();
         _layout.SelectionChanged += (_, _) => UpdatePlan(); _orientation.SelectionChanged += (_, _) => UpdatePlan(); _overlap.TextChanged += (_, _) => UpdatePlan();
         _page.SelectionChanged += async (_, _) => await UpdatePreviewAsync();
         Closed += (_, _) => { _closed = true; _previewCancellation?.Cancel(); };
         UpdatePlan(); _page.SelectedIndex = 0;
-    }
-
-    private static void AddField(Panel parent, string label, FrameworkElement field)
-    {
-        parent.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 4) }); parent.Children.Add(field); AutomationProperties.SetName(field, label);
     }
 
     private void UpdatePlan()
@@ -108,7 +107,7 @@ public sealed class PdfExportLayoutDialog : Window
         public IReadOnlyList<PdfExportTile> Tiles { get; set; } = [];
         protected override void OnRender(DrawingContext drawing)
         {
-            base.OnRender(drawing); drawing.DrawRectangle(new SolidColorBrush(Color.FromRgb(239, 241, 245)), null, new Rect(RenderSize));
+            base.OnRender(drawing); drawing.DrawRectangle(DialogKit.Brush("Workspace", 236, 237, 232), null, new Rect(RenderSize));
             if (ActualWidth <= 20 || ActualHeight <= 20) return;
             var width = Math.Max(PageSize.Width, Tiles.Count > 0 ? Tiles.Max(tile => tile.Bounds.Right) : 0);
             var height = Math.Max(PageSize.Height, Tiles.Count > 0 ? Tiles.Max(tile => tile.Bounds.Bottom) : 0);
@@ -119,8 +118,8 @@ public sealed class PdfExportLayoutDialog : Window
             if (Bitmap is not null) drawing.DrawImage(Bitmap, source);
             for (var index = 0; index < Tiles.Count; index++)
             {
-                var tile = Display(Tiles[index].Bounds); drawing.DrawRectangle(null, new Pen(Brushes.RoyalBlue, 1), tile);
-                var label = new FormattedText((index + 1).ToString(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Brushes.DarkBlue, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                var tile = Display(Tiles[index].Bounds); drawing.DrawRectangle(null, new Pen(DialogKit.Accent, 1.25), tile);
+                var label = new FormattedText((index + 1).ToString(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, DialogKit.Accent, VisualTreeHelper.GetDpi(this).PixelsPerDip);
                 var position = new Point(tile.Left + 2, tile.Top + 2); drawing.DrawRectangle(Brushes.White, null, new Rect(position, new Size(label.Width + 4, label.Height))); drawing.DrawText(label, new Point(position.X + 2, position.Y));
             }
         }

@@ -22,35 +22,22 @@ public sealed class NotebookDialog : Window
     public NotebookDialog(Window owner, string title = "Untitled Notebook", string folder = "My Notes",
         PaperTemplate template = PaperTemplate.Ruled)
     {
+        DialogKit.Prepare(this, null, L.Text("Controls.Notebook.Title"), 560, double.NaN);
         Owner = owner;
-        Title = L.Text("Controls.Notebook.Title");
-        Width = 560;
-        SizeToContent = SizeToContent.Height;
         MaxHeight = SystemParameters.WorkArea.Height;
         ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        ShowInTaskbar = false;
-        Background = Brushes.White;
         Language = XmlLanguage.GetLanguage("en-US");
 
-        var panel = new StackPanel { Margin = new Thickness(28) };
-        panel.Children.Add(new TextBlock
-        {
-            Text = L.Text("Controls.Notebook.Heading"), FontSize = 24, FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(0, 0, 0, 6)
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = L.Text("Controls.Notebook.Intro"),
-            Foreground = (Brush)FindResource("MutedInk"), TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 24)
-        });
+        var panel = new StackPanel { Margin = new Thickness(DialogKit.Gutter, 20, DialogKit.Gutter, 8) };
+        var layout = DialogKit.Compose(this, L.Text("Controls.Notebook.Heading"), L.Text("Controls.Notebook.Intro"),
+            new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false },
+            padBody: false);
 
         _title = AddField(panel, L.Text("Controls.Notebook.Name"), title);
         _title.Name = "NotebookTitleInput";
         _folder = AddField(panel, L.Text("Controls.Common.Category"), folder);
         _folder.Name = "NotebookFolderInput";
-        panel.Children.Add(new TextBlock { Text = L.Text("Controls.Notebook.Paper"), FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(new TextBlock { Text = L.Text("Controls.Notebook.Paper"), FontWeight = FontWeights.SemiBold, FontSize = 13 });
         panel.Children.Add(new TextBlock
         {
             Text = L.Text("Controls.Notebook.PaperHint"),
@@ -60,27 +47,16 @@ public sealed class NotebookDialog : Window
         _paper = new PaperTemplatePicker { SelectedTemplate = template, Margin = new Thickness(-3, 0, -3, 8) };
         panel.Children.Add(_paper);
 
-        var error = new TextBlock
-        {
-            Foreground = (Brush)FindResource("Danger"),
-            TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed,
-            Margin = new Thickness(0, 0, 0, 12)
-        };
+        var error = layout.Message;
         AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Assertive);
-        _title.TextChanged += (_, _) => error.Visibility = Visibility.Collapsed;
-        _folder.TextChanged += (_, _) => error.Visibility = Visibility.Collapsed;
-        panel.Children.Add(error);
+        _title.TextChanged += (_, _) => error.Text = "";
+        _folder.TextChanged += (_, _) => error.Text = "";
 
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 10, 0, 0)
-        };
-        var cancel = new Button { Name = "NotebookCancelButton", Content = L.Text("Controls.Common.Cancel"), IsCancel = true, MinWidth = 88, Style = (Style)FindResource("SecondaryButton") };
+        var cancel = new Button { Name = "NotebookCancelButton", Content = L.Text("Controls.Common.Cancel"), IsCancel = true, MinWidth = 96, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("SecondaryButton") };
         var create = new Button
         {
             Name = "NotebookCreateButton", Content = L.Text("Controls.Notebook.Create"), IsDefault = true, MinWidth = 148,
-            Style = (Style)FindResource("PrimaryButton")
+            Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("PrimaryButton")
         };
         create.Click += (_, _) =>
         {
@@ -88,25 +64,21 @@ public sealed class NotebookDialog : Window
             if (empty is not null)
             {
                 error.Text = empty == _title ? L.Text("Controls.Notebook.NameRequired") : L.Text("Controls.Notebook.CategoryRequired");
-                error.Visibility = Visibility.Visible;
                 empty.Focus();
                 return;
             }
             DialogResult = true;
         };
-        buttons.Children.Add(cancel);
-        buttons.Children.Add(create);
-        panel.Children.Add(buttons);
-        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        layout.Actions.Children.Add(cancel);
+        layout.Actions.Children.Add(create);
         Loaded += (_, _) => { _title.Focus(); _title.SelectAll(); };
     }
 
     private static TextBox AddField(Panel panel, string label, string value)
     {
-        var input = new TextBox { Text = value, MaxLength = 160, Margin = new Thickness(0, 6, 0, 18) };
+        var input = new TextBox { Text = value, MaxLength = 160 };
         AutomationProperties.SetName(input, label);
-        panel.Children.Add(new Label { Content = label, Target = input, Padding = new Thickness(0), FontWeight = FontWeights.SemiBold });
-        panel.Children.Add(input);
+        panel.Children.Add(DialogKit.Field(label, input, bottom: 16));
         return input;
     }
 }

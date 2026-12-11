@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Media;
 using L = Moye.Localization.LocalizationService;
 
 namespace Moye.Controls;
@@ -12,58 +11,34 @@ public sealed class InputDialog : Window
     public string[] Values => _inputs.Select(t => t.Text.Trim()).ToArray();
     public InputDialog(Window owner, string title, params (string Label, string Value)[] fields)
     {
-        Owner = owner; Title = title; Width = 440; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
-        MaxHeight = SystemParameters.WorkArea.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false; Background = Brushes.White;
-        var panel = new StackPanel { Margin = new Thickness(28) };
-        panel.Children.Add(new TextBlock
-        {
-            Text = title, FontSize = 24, FontWeight = FontWeights.SemiBold,
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 24)
-        });
-        var error = new TextBlock
-        {
-            Foreground = (Brush)FindResource("Danger"), TextWrapping = TextWrapping.Wrap,
-            Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 12)
-        };
+        DialogKit.Prepare(this, null, title, 460, double.NaN);
+        Owner = owner; ResizeMode = ResizeMode.NoResize;
+        var panel = new StackPanel { Margin = new Thickness(DialogKit.Gutter, 20, DialogKit.Gutter, 8) };
+        var layout = DialogKit.Compose(this, title, null, DialogKit.Scroll(panel), padBody: false);
+        var error = layout.Message;
         AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Assertive);
         foreach (var (label, value) in fields)
         {
-            var input = new TextBox { Text = value, Margin = new Thickness(0, 6, 0, 18), MaxLength = 160 };
+            var input = new TextBox { Text = value, MaxLength = 160 };
             AutomationProperties.SetName(input, label);
-            panel.Children.Add(new Label
-            {
-                Content = label, Target = input, Padding = new Thickness(0), FontWeight = FontWeights.SemiBold
-            });
-            input.TextChanged += (_, _) => error.Visibility = Visibility.Collapsed;
-            _inputs.Add(input); panel.Children.Add(input);
+            panel.Children.Add(DialogKit.Field(label, input));
+            input.TextChanged += (_, _) => error.Text = "";
+            _inputs.Add(input);
         }
-        panel.Children.Add(error);
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 8, 0, 0)
-        };
-        var cancel = new Button { Content = L.Text("Controls.Common.Cancel"), IsCancel = true, MinWidth = 88, Style = (Style)FindResource("SecondaryButton") };
-        var save = new Button { Content = L.Text("Controls.Common.Save"), IsDefault = true, MinWidth = 100, Style = (Style)FindResource("PrimaryButton") };
+        var cancel = DialogKit.Secondary(L.Text("Controls.Common.Cancel"), isCancel: true);
+        var save = DialogKit.Primary(L.Text("Controls.Common.Save"));
         save.Click += (_, _) =>
         {
             var empty = _inputs.FirstOrDefault(t => string.IsNullOrWhiteSpace(t.Text));
             if (empty is not null)
             {
                 error.Text = L.Text("Controls.Input.Required", AutomationProperties.GetName(empty));
-                error.Visibility = Visibility.Visible;
                 empty.Focus();
                 return;
             }
             DialogResult = true;
         };
-        buttons.Children.Add(cancel); buttons.Children.Add(save); panel.Children.Add(buttons);
-        Content = new ScrollViewer
-        {
-            Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
+        layout.Actions.Children.Add(cancel); layout.Actions.Children.Add(save);
         Loaded += (_, _) => { if (_inputs.Count > 0) { _inputs[0].Focus(); _inputs[0].SelectAll(); } };
     }
 }

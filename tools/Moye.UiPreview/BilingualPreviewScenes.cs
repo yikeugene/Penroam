@@ -216,7 +216,8 @@ internal static partial class Program
                     content.HorizontalAlignment = HorizontalAlignment.Center;
                     content.VerticalAlignment = VerticalAlignment.Center;
                     surface.Children.Add(content);
-                    var scroll = (ScrollViewer)content;
+                    // The dialog body scrolls between a fixed header and footer; text boxes own template scrollers.
+                    var scroll = Descendants<ScrollViewer>(content).First(viewer => viewer.TemplatedParent is null);
                     scroll.ScrollToTop();
                     Arrange(surface, width, height);
                     var choices = Descendants<RadioButton>(content).ToArray();

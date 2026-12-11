@@ -27,14 +27,14 @@ public sealed class PracticeAttemptsDialog : Window
 
     public PracticeAttemptsDialog(Window owner, IEnumerable<NotePage> pages, string? selectedId)
     {
-        var panel = OrganizationDialogUi.Initialize(this, owner, L.Text("Controls.Practice.Title"), 650);
-        panel.Children.Add(new TextBlock { Text = L.Text("Controls.Practice.Intro"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+        var panel = OrganizationDialogUi.Initialize(this, owner, L.Text("Controls.Practice.Title"), 650, L.Text("Controls.Practice.Intro"));
         foreach (var page in pages.Where(p => p.Practice is not null).OrderBy(p => p.Practice!.GroupId).ThenBy(p => p.Practice!.Number))
         {
             var attempt = page.Practice!;
             _attempts.Items.Add(new ListBoxItem { MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center, Content = new TextBlock { Text = L.Text("Controls.Practice.AttemptLabel", attempt.Reviewed ? "✓ " : "", attempt.Question, attempt.Number), TextWrapping = TextWrapping.Wrap }, Tag = page });
         }
-        panel.Children.Add(_attempts);
+        _attempts.Padding = new Thickness(6);
+        var list = DialogKit.CardBorder(_attempts); list.Padding = new Thickness(0); panel.Children.Add(list);
         _reflection = OrganizationDialogUi.Field(panel, L.Text("Controls.Practice.Reflection"), "");
         _reflection.MaxLength = 16000; _reflection.AcceptsReturn = true; _reflection.TextWrapping = TextWrapping.Wrap; _reflection.Height = 120; _reflection.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         panel.Children.Add(_reviewed);
@@ -46,10 +46,18 @@ public sealed class PracticeAttemptsDialog : Window
             if (_changes.TryGetValue(_editingId, out var staged)) { _reflection.Text = staged.Reflection; _reviewed.IsChecked = staged.Reviewed; return; }
             _reflection.Text = attempt.Reflection; _reviewed.IsChecked = attempt.Reviewed;
         };
-        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        // The three ways to continue stay beside the attempt they act on; Close is the only footer action.
+        var buttons = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
         foreach (var (caption, action) in new[] { (L.Text("Controls.Practice.SaveOpen"), "open"), (L.Text("Controls.Practice.Another"), "new"), (L.Text("Controls.Practice.Original"), "source") })
-            buttons.Children.Add(OrganizationDialogUi.Button(this, caption, () => { if (SelectedPage is not null) { Action = action; DialogResult = true; } }));
-        var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Close"), () => DialogResult = false); cancel.IsCancel = true; buttons.Children.Add(cancel); panel.Children.Add(buttons);
+        {
+            var button = OrganizationDialogUi.Button(this, caption, () => { if (SelectedPage is not null) { Action = action; DialogResult = true; } });
+            button.Margin = new Thickness(0, 0, 8, 8);
+            if (action == "open") button.Style = DialogKit.Style("PrimaryButton") ?? button.Style;
+            buttons.Children.Add(button);
+        }
+        panel.Children.Add(buttons);
+        var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Close"), () => DialogResult = false); cancel.IsCancel = true;
+        OrganizationDialogUi.Actions(this, panel, cancel);
         _attempts.SelectedItem = _attempts.Items.Cast<ListBoxItem>().FirstOrDefault(item => ((NotePage)item.Tag).Id == selectedId) ?? _attempts.Items.Cast<ListBoxItem>().FirstOrDefault();
     }
 }

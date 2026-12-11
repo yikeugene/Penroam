@@ -90,6 +90,29 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+      <!-- A dialog's Esc button reads as an outlined secondary action and its Enter button as the
+           filled primary action, so every footer looks deliberate without per-dialog styling. -->
+      <Style.Triggers>
+        <Trigger Property="IsCancel" Value="True">
+          <Setter Property="Background" Value="{StaticResource Surface}"/>
+          <Setter Property="BorderBrush" Value="{StaticResource StrongStroke}"/>
+          <Setter Property="MinWidth" Value="96"/>
+        </Trigger>
+        <Trigger Property="IsDefault" Value="True">
+          <Setter Property="Background" Value="{StaticResource Accent}"/>
+          <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+          <Setter Property="Foreground" Value="White"/>
+          <Setter Property="FontWeight" Value="SemiBold"/>
+          <Setter Property="MinWidth" Value="96"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="Label">
+      <Setter Property="Padding" Value="0,0,0,6"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
     </Style>
 
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -196,8 +219,9 @@
       </Setter>
     </Style>
 
+    <!-- TextBoxBase applies Padding to its own text view, so the content host below must not repeat it. -->
     <Style TargetType="TextBox">
-      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="Padding" Value="12,11"/>
       <Setter Property="MinHeight" Value="44"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
@@ -214,7 +238,7 @@
             <Grid>
               <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="10"
                       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
+                <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
                               HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
                               VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"/>
               </Border>
@@ -346,7 +370,7 @@
                 <TextBox.Template>
                   <ControlTemplate TargetType="TextBox">
                     <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"
-                                  Margin="{TemplateBinding Padding}" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
                   </ControlTemplate>
                 </TextBox.Template>
               </TextBox>
@@ -444,6 +468,101 @@
                 <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
                 <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
                 <Setter TargetName="Indeterminate" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ProgressBar">
+      <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+      <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+
+    <!-- Tabs read as an underlined segment row instead of the classic raised tabs. -->
+    <Style TargetType="TabControl">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabControl">
+            <DockPanel KeyboardNavigation.TabNavigation="Local">
+              <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1" Margin="0,0,0,12">
+                <TabPanel x:Name="HeaderPanel" IsItemsHost="True" Background="Transparent" KeyboardNavigation.TabIndex="1"/>
+              </Border>
+              <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="{TemplateBinding Padding}"/>
+            </DockPanel>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{StaticResource MutedInk}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinHeight" Value="44"/>
+      <Setter Property="MinWidth" Value="44"/>
+      <Setter Property="Padding" Value="14,0"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Grid Background="Transparent" Margin="0,0,4,0">
+              <ContentPresenter ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+              <Border x:Name="Indicator" Height="3" CornerRadius="1.5" VerticalAlignment="Bottom" Background="Transparent" Margin="10,0,10,0"/>
+              <Border x:Name="FocusRing" BorderThickness="2" CornerRadius="8" BorderBrush="Transparent" Margin="0,4,0,6" IsHitTestVisible="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Indicator" Property="Background" Value="{StaticResource Accent}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- An on/off setting: the label on the left, a switch on the right, the whole row clickable. -->
+    <Style x:Key="SwitchCheckBox" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="MinHeight" Value="52"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="Transparent">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <ContentPresenter Margin="0,6,16,6" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+              <Border x:Name="Track" Grid.Column="1" Width="40" Height="22" CornerRadius="11" BorderThickness="1.5"
+                      BorderBrush="#7D8A83" Background="{StaticResource Surface}" VerticalAlignment="Center">
+                <Ellipse x:Name="Knob" Width="12" Height="12" Fill="#5E6B65" HorizontalAlignment="Left" Margin="4,0,0,0"/>
+              </Border>
+              <Border x:Name="FocusRing" Grid.ColumnSpan="2" Margin="-8,0" BorderBrush="Transparent" BorderThickness="2" CornerRadius="10"
+                      IsHitTestVisible="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                <Setter TargetName="Knob" Property="Width" Value="14"/>
+                <Setter TargetName="Knob" Property="Height" Value="14"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Knob" Property="Fill" Value="White"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>

@@ -20,19 +20,18 @@ public sealed class RegionHistoryDialog : Window
 
     public RegionHistoryDialog(Window owner, IReadOnlyList<NotePage> pages, PagePreviewRenderer renderer)
     {
-        Owner = owner?.IsLoaded == true ? owner : null; Title = L.Text("Controls.RegionHistory.Title"); Width = 660; Height = 650;
-        MinWidth = 450; MinHeight = 400; MaxHeight = SystemParameters.WorkArea.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        ShowInTaskbar = false; Background = Brushes.White; _pages = pages; _renderer = renderer;
-        var root = new DockPanel { Margin = new Thickness(24) }; var heading = new StackPanel(); DockPanel.SetDock(heading, Dock.Top);
-        heading.Children.Add(new TextBlock { Text = Title, FontSize = 24, TextWrapping = TextWrapping.Wrap });
-        heading.Children.Add(new TextBlock { Text = L.Text("Controls.RegionHistory.Intro"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 12) });
+        DialogKit.Prepare(this, owner, L.Text("Controls.RegionHistory.Title"), 660, 660);
+        MinWidth = 450; MinHeight = 420; MaxHeight = SystemParameters.WorkArea.Height; _pages = pages; _renderer = renderer;
+        var root = new DockPanel(); var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; DockPanel.SetDock(heading, Dock.Top);
+        var layout = DialogKit.Compose(this, Title, L.Text("Controls.RegionHistory.Intro"), root);
         for (var i = 0; i < pages.Count; i++) _versions.Items.Add(L.Text("Controls.RegionHistory.Version", i + 1, pages[i].Texts.Count, pages[i].Images.Count));
         heading.Children.Add(_versions); heading.Children.Add(_status); root.Children.Add(heading);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        DockPanel.SetDock(buttons, Dock.Bottom);
-        var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Cancel"), () => DialogResult = false); cancel.IsCancel = true; buttons.Children.Add(cancel);
+        var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Cancel"), () => DialogResult = false); cancel.IsCancel = true;
         _use = OrganizationDialogUi.Button(this, L.Text("Controls.RegionHistory.ChooseArea"), () => { if (Result is not null) DialogResult = true; }); _use.IsEnabled = false;
-        buttons.Children.Add(_use); root.Children.Add(buttons); root.Children.Add(_preview); Content = root;
+        _use.Style = DialogKit.Style("PrimaryButton") ?? _use.Style;
+        OrganizationDialogUi.Actions(this, root, cancel, _use);
+        _preview.Margin = new Thickness(12);
+        root.Children.Add(new Border { Background = DialogKit.Brush("Workspace", 236, 237, 232), CornerRadius = new CornerRadius(12), Child = _preview });
         _versions.SelectionChanged += async (_, _) =>
         {
             var revision = ++_revision; _use.IsEnabled = false; _status.Text = L.Text("Controls.RegionHistory.Loading");

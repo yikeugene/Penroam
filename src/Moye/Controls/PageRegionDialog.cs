@@ -24,28 +24,26 @@ public sealed class PageRegionDialog : Window
 
     public PageRegionDialog(Window owner, NotePage page, BitmapSource preview, string title, Rect? initial = null)
     {
-        Owner = owner?.IsLoaded == true ? owner : null; Title = title; Width = 680; Height = 690;
-        MinWidth = 470; MinHeight = 400; MaxHeight = SystemParameters.WorkArea.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false; Background = Brushes.White;
+        DialogKit.Prepare(this, owner, title, 680, 720);
+        MinWidth = 470; MinHeight = 420; MaxHeight = SystemParameters.WorkArea.Height;
         _page = page; _scale = Math.Min(580 / page.Width, 410 / page.Height);
-        var root = new DockPanel { Margin = new Thickness(20) };
-        var header = new StackPanel(); DockPanel.SetDock(header, Dock.Top);
-        header.Children.Add(new TextBlock { Text = title, FontSize = 23, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        header.Children.Add(new TextBlock { Text = L.Text("Controls.PageRegion.Intro"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) });
-        root.Children.Add(header);
+        var root = new DockPanel();
+        var layout = DialogKit.Compose(this, title, L.Text("Controls.PageRegion.Intro"), root);
+        layout.Body.Padding = new Thickness(DialogKit.Gutter, 14, DialogKit.Gutter, 14);
         var footer = new StackPanel(); DockPanel.SetDock(footer, Dock.Bottom);
         var coordinateRow = new WrapPanel();
         _coordinates = new[] { L.Text("Controls.PageRegion.Left"), L.Text("Controls.PageRegion.Top"), L.Text("Controls.PageRegion.Width"), L.Text("Controls.PageRegion.Height") }.Select(label =>
         {
-            var field = new TextBox { Width = 96, MinHeight = 44, FontSize = 12, Padding = new Thickness(8), Margin = new Thickness(3) };
+            var field = new TextBox { Width = 104, MinHeight = 44, Margin = new Thickness(0, 0, 10, 0) };
             AutomationProperties.SetName(field, L.Text("Controls.PageRegion.CoordinateName", label));
             var group = new StackPanel(); group.Children.Add(new Label { Content = label, Target = field }); group.Children.Add(field); coordinateRow.Children.Add(group); return field;
         }).ToArray();
+        _size.Foreground = DialogKit.Muted; _size.FontSize = 13; _size.Margin = new Thickness(0, 8, 0, 0);
         footer.Children.Add(coordinateRow); footer.Children.Add(_size);
-        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        buttons.Children.Add(OrganizationDialogUi.Button(this, L.Text("Controls.PageRegion.WholePage"), () => SetRegion(new Rect(0, 0, page.Width, page.Height))));
-        var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Cancel"), () => DialogResult = false); cancel.IsCancel = true; buttons.Children.Add(cancel);
-        buttons.Children.Add(OrganizationDialogUi.Button(this, L.Text("Controls.PageRegion.Use"), () =>
+        var whole = OrganizationDialogUi.Button(this, L.Text("Controls.PageRegion.WholePage"), () => SetRegion(new Rect(0, 0, page.Width, page.Height)));
+        whole.Margin = new Thickness(0); layout.Leading.Children.Add(whole);
+        var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Cancel"), () => DialogResult = false); cancel.IsCancel = true;
+        var use = OrganizationDialogUi.Button(this, L.Text("Controls.PageRegion.Use"), () =>
         {
             var values = new double[4];
             for (var i = 0; i < 4; i++)
@@ -54,8 +52,10 @@ public sealed class PageRegionDialog : Window
             { _size.Text = L.Text("Controls.PageRegion.InvalidRegion"); return; }
             Region = new Rect(values[0], values[1], Math.Min(values[2], page.Width - values[0]), Math.Min(values[3], page.Height - values[1]));
             DialogResult = true;
-        }));
-        footer.Children.Add(buttons); root.Children.Add(footer);
+        });
+        use.Style = DialogKit.Style("PrimaryButton") ?? use.Style;
+        OrganizationDialogUi.Actions(this, root, cancel, use);
+        footer.Margin = new Thickness(0, 12, 0, 0); root.Children.Add(footer);
         _canvas = new Canvas { Width = page.Width * _scale, Height = page.Height * _scale, Background = Brushes.White, Cursor = Cursors.Cross, ClipToBounds = true };
         _canvas.Children.Add(new Image { Source = preview, Width = _canvas.Width, Height = _canvas.Height, Stretch = Stretch.Fill, IsHitTestVisible = false });
         _canvas.Children.Add(_selection);
@@ -63,8 +63,12 @@ public sealed class PageRegionDialog : Window
         _canvas.MouseMove += (_, e) => { if (_start is { } start) SetRegion(new Rect(start, Position(e))); };
         _canvas.MouseLeftButtonUp += (_, e) => { if (_start is { } start) SetRegion(new Rect(start, Position(e))); _start = null; _canvas.ReleaseMouseCapture(); e.Handled = true; };
         _canvas.LostMouseCapture += (_, _) => _start = null;
-        root.Children.Add(new ScrollViewer { Content = _canvas, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        Content = root; SetRegion(initial is { IsEmpty: false } rect ? Rect.Intersect(rect, new Rect(0, 0, page.Width, page.Height)) : new Rect(0, 0, page.Width, page.Height));
+        root.Children.Add(new Border
+        {
+            Background = DialogKit.Brush("Workspace", 236, 237, 232), CornerRadius = new CornerRadius(12), Padding = new Thickness(12),
+            Child = new ScrollViewer { Content = _canvas, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
+        });
+        SetRegion(initial is { IsEmpty: false } rect ? Rect.Intersect(rect, new Rect(0, 0, page.Width, page.Height)) : new Rect(0, 0, page.Width, page.Height));
     }
 
     private Point Position(MouseEventArgs e)

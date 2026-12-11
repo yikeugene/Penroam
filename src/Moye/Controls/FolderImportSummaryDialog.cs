@@ -13,18 +13,13 @@ public sealed class FolderImportSummaryDialog : Window
 
     public FolderImportSummaryDialog(Window owner, FolderImportSummary summary)
     {
-        Owner = owner; Title = L.Text("Controls.FolderImport.Title"); Width = 660; Height = 560;
-        MinWidth = 440; MinHeight = 380; MaxHeight = Math.Max(380, SystemParameters.WorkArea.Height - 24);
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false;
-        var panel = new DockPanel { Margin = new Thickness(24) }; Content = panel;
-        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
+        DialogKit.Prepare(this, null, L.Text("Controls.FolderImport.Title"), 660, 580);
+        Owner = owner; MinWidth = 440; MinHeight = 400; MaxHeight = Math.Max(400, SystemParameters.WorkArea.Height - 24);
+        var panel = new DockPanel();
+        var layout = DialogKit.Compose(this, summary.NotebookTitle,
+            L.Text("Controls.FolderImport.Summary", summary.ReadyCount, summary.FailedCount, summary.SkippedCount, summary.PageCount, L.Text(summary.PageCount == 1 ? "Controls.Common.PageSingular" : "Controls.Common.PagePlural")), panel);
+        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
-        header.Children.Add(new TextBlock { Text = summary.NotebookTitle, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        header.Children.Add(new TextBlock
-        {
-            Text = L.Text("Controls.FolderImport.Summary", summary.ReadyCount, summary.FailedCount, summary.SkippedCount, summary.PageCount, L.Text(summary.PageCount == 1 ? "Controls.Common.PageSingular" : "Controls.Common.PagePlural")),
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 8)
-        });
         header.Children.Add(new TextBlock
         {
             Text = summary.RequiresConfirmation
@@ -34,13 +29,8 @@ public sealed class FolderImportSummaryDialog : Window
                     : L.Text("Controls.FolderImport.Order"),
             TextWrapping = TextWrapping.Wrap
         });
-        header.Children.Add(new TextBlock
-        {
-            Text = L.Text("Controls.FolderImport.Scope"),
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0)
-        });
-        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        DockPanel.SetDock(actions, Dock.Bottom); panel.Children.Add(actions);
+        header.Children.Add(DialogKit.Hint(L.Text("Controls.FolderImport.Scope")));
+        var actions = layout.Actions;
         if (summary.RequiresConfirmation)
         {
             var cancel = ActionButton(L.Text("Controls.Common.Cancel"), false); cancel.IsCancel = true; actions.Children.Add(cancel);
@@ -57,12 +47,12 @@ public sealed class FolderImportSummaryDialog : Window
         var list = new ListBox
         {
             ItemsSource = summary.Items.Select(item => new SummaryRow(item)).ToArray(),
-            HorizontalContentAlignment = HorizontalAlignment.Stretch
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(6)
         };
         AutomationProperties.SetName(list, L.Text("Controls.FolderImport.Results"));
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(list, ScrollBarVisibility.Auto);
-        var rowStyle = new Style(typeof(ListBoxItem));
+        var rowStyle = new Style(typeof(ListBoxItem), TryFindResource(typeof(ListBoxItem)) as Style);
         rowStyle.Setters.Add(new Setter(MinHeightProperty, 44d));
         rowStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 8, 10, 8)));
         rowStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
@@ -76,9 +66,11 @@ public sealed class FolderImportSummaryDialog : Window
         var detail = new FrameworkElementFactory(typeof(TextBlock));
         detail.SetBinding(TextBlock.TextProperty, new Binding(nameof(SummaryRow.Detail)));
         detail.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
-        detail.SetValue(MarginProperty, new Thickness(0, 4, 0, 0)); row.AppendChild(detail);
+        detail.SetValue(MarginProperty, new Thickness(0, 4, 0, 0)); detail.SetValue(TextBlock.FontSizeProperty, 12d);
+        detail.SetValue(TextBlock.ForegroundProperty, DialogKit.Muted); row.AppendChild(detail);
         list.ItemTemplate = new DataTemplate { VisualTree = row };
-        panel.Children.Add(list);
+        var card = DialogKit.CardBorder(list, 0); card.Padding = new Thickness(0);
+        panel.Children.Add(card);
     }
 
     private Button ActionButton(string text, bool primary)

@@ -62,7 +62,7 @@ internal static class WorkspacePreviewScenes
                 if (window.FindName(name) is not Control { Focusable: true })
                     throw new InvalidOperationException($"The workspace setting {name} must have a named focusable destination.");
             reports.Add(Capture(content, output, "workspace-settings", width, height));
-            ((ScrollViewer)content).ScrollToBottom(); content.UpdateLayout();
+            Descendants<ScrollViewer>(content).First(viewer => viewer.TemplatedParent is null).ScrollToBottom(); content.UpdateLayout();
             reports.Add(Capture(content, output, "workspace-settings-bottom", width, height)); VerifyDetached(window, content); window.Close();
         }
         if (JsonSerializer.Serialize(preferences) != original) throw new InvalidOperationException("Building or previewing settings changed preferences.");

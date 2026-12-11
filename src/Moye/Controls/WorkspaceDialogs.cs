@@ -14,16 +14,17 @@ namespace Moye.Controls;
 
 internal static class WorkspaceDialogUi
 {
-    internal static Window Window(Window owner, string title, double width = 600, double height = 580) => new()
+    internal static Window Window(Window owner, string title, double width = 600, double height = 580)
     {
-        Owner = owner.IsLoaded ? owner : null, Title = title, Width = width, Height = height, MinWidth = 420, MinHeight = 340,
-        MaxHeight = SystemParameters.WorkArea.Height - 32, MaxWidth = SystemParameters.WorkArea.Width - 32,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
-        Background = Brushes.White, FontFamily = owner.FontFamily, FontSize = 14
-    };
+        var window = new Window();
+        DialogKit.Prepare(window, owner, title, width, height);
+        window.MinWidth = 420; window.MinHeight = 340; window.FontFamily = owner.FontFamily;
+        return window;
+    }
     internal static Button Button(string text, RoutedEventHandler action)
     {
         var button = new Button { Content = text, MinHeight = 44, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(3) };
+        if (DialogKit.Style("SecondaryButton") is { } style) button.Style = style;
         button.Click += action; return button;
     }
     internal static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
@@ -35,7 +36,8 @@ public sealed class WorkspaceOptionsDialog
 
     public static Window Build(Window owner, WorkspacePreferences preferences, string? focusSetting = null)
     {
-        var window = WorkspaceDialogUi.Window(owner, L.Text("Controls.Workspace.Title"), height: 670);
+        var window = WorkspaceDialogUi.Window(owner, L.Text("Controls.Workspace.Title"), 600, 700);
+        window.MinHeight = 400;
         NameScope.SetNameScope(window, new NameScope());
         void Name(FrameworkElement control, string name) { control.Name = name; window.RegisterName(name, control); }
         window.Loaded += (_, _) =>
@@ -43,39 +45,48 @@ public sealed class WorkspaceOptionsDialog
             if (focusSetting is not null && window.FindName(focusSetting) is FrameworkElement control)
             { control.BringIntoView(); control.Focus(); }
         };
-        var panel = new StackPanel { Margin = new Thickness(24) };
-        window.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        panel.Children.Add(WorkspaceDialogUi.Text(L.Text("Controls.Workspace.Writing")));
-        CheckBox Check(string name, string label, bool value)
-        {
-            var box = new CheckBox { Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }, IsChecked = value, MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
-            Name(box, name); AutomationProperties.SetName(box, label);
-            panel.Children.Add(box); return box;
-        }
-        var touch = Check("TwoFingerNavigation", L.Text("Controls.Workspace.TwoFingers"), preferences.TwoFingerNavigationOnly);
-        var zoom = Check("LockZoom", L.Text("Features.Command.zoom-lock.Name"), preferences.LockZoom);
-        var compact = Check("CompactToolbar", L.Text("Features.HideTheFavoritePenRowInTheMain"), preferences.CompactToolbar);
-        var right = Check("FocusToolsDock", L.Text("Controls.Workspace.FocusRight"), preferences.FocusToolsOnRight);
-        panel.Children.Add(WorkspaceDialogUi.Text(L.Text("Controls.Workspace.Backups")));
-        var enabled = Check("BackupEnabled", L.Text("Controls.Workspace.BackupEnabled"), preferences.BackupEnabled);
+        var panel = new StackPanel { Margin = new Thickness(DialogKit.Gutter, 20, DialogKit.Gutter, 8) };
+        var layout = DialogKit.Compose(window, L.Text("Controls.Workspace.Title"), L.Text("Controls.Workspace.Subtitle"), DialogKit.Scroll(panel), padBody: false);
+        CheckBox Switch(string name, string label, bool value) { var box = DialogKit.Switch(label, null, value); Name(box, name); return box; }
+
+        var touch = Switch("TwoFingerNavigation", L.Text("Controls.Workspace.TwoFingers"), preferences.TwoFingerNavigationOnly);
+        var zoom = Switch("LockZoom", L.Text("Features.Command.zoom-lock.Name"), preferences.LockZoom);
+        var compact = Switch("CompactToolbar", L.Text("Features.HideTheFavoritePenRowInTheMain"), preferences.CompactToolbar);
+        var right = Switch("FocusToolsDock", L.Text("Controls.Workspace.FocusRight"), preferences.FocusToolsOnRight);
+        panel.Children.Add(DialogKit.Card(DialogKit.Rows(touch, zoom, compact, right), L.Text("Controls.Workspace.Writing")));
+
+        var enabled = Switch("BackupEnabled", L.Text("Controls.Workspace.BackupEnabled"), preferences.BackupEnabled);
         var directory = new TextBox { Text = preferences.BackupDirectory, MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
         Name(directory, "BackupFolder"); AutomationProperties.SetName(directory, L.Text("Controls.Workspace.BackupFolder"));
-        panel.Children.Add(directory);
-        panel.Children.Add(WorkspaceDialogUi.Button(L.Text("Controls.Workspace.ChooseFolder"), (_, _) =>
+        var browse = DialogKit.Secondary(L.Text("Controls.Workspace.Browse"));
+        browse.ToolTip = L.Text("Controls.Workspace.ChooseFolder"); AutomationProperties.SetName(browse, L.Text("Controls.Workspace.ChooseFolder"));
+        browse.Click += (_, _) =>
         {
             var picker = new OpenFolderDialog { Title = L.Text("Controls.Workspace.BackupFolder") };
             if (picker.ShowDialog(window) == true) directory.Text = picker.FolderName;
-        }));
-        panel.Children.Add(WorkspaceDialogUi.Text(L.Text("Controls.Workspace.BackupIntervals")));
-        var values = new StackPanel { Orientation = Orientation.Horizontal };
-        var hours = new TextBox { Text = preferences.BackupIntervalHours.ToString(), Width = 100, MinHeight = 44, Margin = new Thickness(0, 0, 12, 0) };
-        var retention = new TextBox { Text = preferences.BackupRetention.ToString(), Width = 100, MinHeight = 44 };
+        };
+        var folderRow = new DockPanel(); DockPanel.SetDock(browse, Dock.Right); folderRow.Children.Add(browse); folderRow.Children.Add(directory);
+        var hours = new TextBox { Text = preferences.BackupIntervalHours.ToString(), MinHeight = 44 };
+        var retention = new TextBox { Text = preferences.BackupRetention.ToString(), MinHeight = 44 };
         Name(hours, "BackupInterval"); AutomationProperties.SetName(hours, L.Text("Features.BackupIntervalInHours"));
         Name(retention, "BackupRetention"); AutomationProperties.SetName(retention, L.Text("Features.NumberOfCompletedBackupsToKeep"));
-        values.Children.Add(hours); values.Children.Add(retention); panel.Children.Add(values);
-        panel.Children.Add(WorkspaceDialogUi.Text(L.Text("Controls.Workspace.BackupHint")));
-        var error = WorkspaceDialogUi.Text(""); error.Foreground = Brushes.DarkRed; panel.Children.Add(error);
-        panel.Children.Add(WorkspaceDialogUi.Button(L.Text("Controls.Workspace.Save"), (_, _) =>
+        var folderField = DialogKit.Field(L.Text("Controls.Workspace.BackupFolder"), folderRow);
+        ((Label)folderField.Children[0]).Target = directory;
+        var backupFields = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        backupFields.Children.Add(folderField);
+        backupFields.Children.Add(DialogKit.FieldPair(
+            (L.Text("Features.BackupIntervalInHours"), hours, L.Text("Controls.Workspace.IntervalRange")),
+            (L.Text("Features.NumberOfCompletedBackupsToKeep"), retention, L.Text("Controls.Workspace.RetentionRange"))));
+        var backupHint = DialogKit.Hint(L.Text("Controls.Workspace.BackupHint")); backupHint.Margin = new Thickness(0, 16, 0, 0);
+        backupFields.Children.Add(backupHint);
+        var backups = new StackPanel(); backups.Children.Add(enabled); backups.Children.Add(DialogKit.Divider()); backups.Children.Add(backupFields);
+        panel.Children.Add(DialogKit.Card(backups, L.Text("Controls.Workspace.Backups")));
+
+        var error = layout.Message;
+        var cancel = DialogKit.Secondary(L.Text("Controls.Common.Cancel"), isCancel: true);
+        var save = DialogKit.Primary(L.Text("Controls.Workspace.Save"));
+        layout.Actions.Children.Add(cancel); layout.Actions.Children.Add(save);
+        save.Click += (_, _) =>
         {
             if (!int.TryParse(hours.Text, out var interval) || interval is < 1 or > 168 || !int.TryParse(retention.Text, out var keep) || keep is < 1 or > 100)
             { error.Text = L.Text("Controls.Workspace.InvalidInterval"); return; }
@@ -85,7 +96,7 @@ public sealed class WorkspaceOptionsDialog
             preferences.FocusToolsOnRight = right.IsChecked == true; preferences.BackupEnabled = enabled.IsChecked == true;
             preferences.BackupDirectory = directory.Text.Trim(); preferences.BackupIntervalHours = interval; preferences.BackupRetention = keep;
             window.DialogResult = true;
-        }));
+        };
         return window;
     }
 }
@@ -94,14 +105,15 @@ internal sealed class SafetyProgressDialog
 {
     internal static async Task RunAsync(Window owner, string title, Func<IProgress<string>, CancellationToken, Task> action)
     {
-        var window = WorkspaceDialogUi.Window(owner, title, 520, 250); window.MinHeight = 220;
+        var window = WorkspaceDialogUi.Window(owner, title, 520, double.NaN); window.MinHeight = 220;
         using var cancellation = new CancellationTokenSource();
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var panel = new StackPanel { Margin = new Thickness(24) };
-        var label = WorkspaceDialogUi.Text(title); panel.Children.Add(label);
-        panel.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 6, Margin = new Thickness(0, 12, 0, 12) });
-        var cancel = WorkspaceDialogUi.Button(L.Text("Controls.Common.Cancel"), (_, _) => cancellation.Cancel()); panel.Children.Add(cancel);
-        window.Content = panel;
+        var panel = new StackPanel();
+        var label = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, Foreground = DialogKit.Ink }; panel.Children.Add(label);
+        panel.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 6, Margin = new Thickness(0, 16, 0, 4) });
+        var layout = DialogKit.Compose(window, title, null, panel);
+        var cancel = DialogKit.Secondary(L.Text("Controls.Common.Cancel")); cancel.Click += (_, _) => cancellation.Cancel();
+        layout.Actions.Children.Add(cancel);
         var done = false;
         window.Closing += (_, e) => { if (!done) { e.Cancel = true; cancellation.Cancel(); cancel.IsEnabled = false; label.Text = L.Text("Controls.Workspace.Canceling"); } };
         window.Loaded += async (_, _) =>
@@ -160,15 +172,15 @@ public static class WorkspaceCommandDialog
         window.MinHeight = 400;
         NameScope.SetNameScope(window, new NameScope());
         var muted = owner.TryFindResource("MutedInk") as Brush ?? new SolidColorBrush(Color.FromRgb(101, 115, 109));
-        var layout = new Grid { Margin = new Thickness(16) };
+        var layout = new Grid();
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(3, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star) });
-        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        window.Content = layout;
+        var shell = DialogKit.Compose(window, "", null, layout);
+        shell.Body.Padding = new Thickness(20, 14, 20, 14);
 
         void Name(FrameworkElement element, string name, string accessibleName)
         {
@@ -237,11 +249,13 @@ public static class WorkspaceCommandDialog
         style.Setters.Add(new Setter(AutomationProperties.NameProperty, new Binding(nameof(CommandRow.AccessibleName))));
         list.ItemContainerStyle = style;
         list.ItemTemplate = RowTemplate();
+        list.Padding = new Thickness(4);
         var results = new Grid(); results.Children.Add(list);
         var empty = WorkspaceDialogUi.Text(L.Text("Features.NoToolsMatchUseResetToClearThe"));
         empty.Margin = new Thickness(12); empty.VerticalAlignment = VerticalAlignment.Center; empty.IsHitTestVisible = false;
         Name(empty, "CommandEmptyState", L.Text("Features.NoToolsMatchResetTheFiltersToSee"));
-        results.Children.Add(empty); Add(results, 4);
+        results.Children.Add(empty);
+        var resultsCard = DialogKit.CardBorder(results, 0); resultsCard.Padding = new Thickness(0); resultsCard.ClipToBounds = true; Add(resultsCard, 4);
 
         var details = new TextBlock { TextWrapping = TextWrapping.Wrap };
         Name(details, "CommandDetails", L.Text("Features.SelectedToolDetailsAndRequirements"));
@@ -253,25 +267,20 @@ public static class WorkspaceCommandDialog
         };
         var detailsBorder = new Border
         {
-            Background = owner.TryFindResource("SubtleSurface") as Brush ?? new SolidColorBrush(Color.FromRgb(240, 243, 238)),
-            BorderBrush = owner.TryFindResource("Stroke") as Brush ?? new SolidColorBrush(Color.FromRgb(221, 227, 220)),
-            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10),
+            Background = DialogKit.Subtle, BorderBrush = DialogKit.Stroke,
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 10, 12, 10),
             Margin = new Thickness(0, 8, 0, 0), Child = detailsScroll
         };
         Add(detailsBorder, 5);
-        var actions = new Grid { Margin = new Thickness(0, 8, 0, 0) };
-        actions.ColumnDefinitions.Add(new ColumnDefinition());
-        actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var run = WorkspaceDialogUi.Button(L.Text("Features.RunSelectedCommand"), (_, _) => { });
-        run.MinWidth = 44; run.Margin = new Thickness(0, 0, 8, 0);
-        run.Style = owner.TryFindResource("PrimaryButton") as Style;
-        Name(run, "RunCommandButton", L.Text("Features.RunSelectedCommand"));
-        actions.Children.Add(run);
         var close = WorkspaceDialogUi.Button(L.Text("Controls.Common.Close"), (_, _) => window.Close());
-        close.MinWidth = 44; close.Margin = new Thickness(0);
+        close.MinWidth = 96; close.Margin = new Thickness(8, 0, 0, 0);
         close.Style = owner.TryFindResource("SecondaryButton") as Style;
         Name(close, "CloseCommandButton", L.Text("Features.CloseAllToolsAndHelp"));
-        Grid.SetColumn(close, 1); actions.Children.Add(close); Add(actions, 6);
+        var run = WorkspaceDialogUi.Button(L.Text("Features.RunSelectedCommand"), (_, _) => { });
+        run.MinWidth = 96; run.Margin = new Thickness(8, 0, 0, 0);
+        run.Style = owner.TryFindResource("PrimaryButton") as Style;
+        Name(run, "RunCommandButton", L.Text("Features.RunSelectedCommand"));
+        shell.Actions.Children.Add(close); shell.Actions.Children.Add(run);
 
         var closed = false;
         var dispatchQueued = false;

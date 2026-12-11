@@ -168,25 +168,26 @@ public partial class MainWindow
 
     private bool ConfirmFolderImportRetry(string error, bool alreadySaved)
     {
-        var dialog = new Window
+        var titleKey = alreadySaved ? "Shell.NotebookSaved" : "Shell.FolderImportSaveErrorTitle";
+        var dialog = new Window();
+        DialogKit.Prepare(dialog, this, L.Text(titleKey), 560, double.NaN);
+        dialog.Owner = this; dialog.ResizeMode = ResizeMode.NoResize; dialog.MaxHeight = Math.Max(360, SystemParameters.WorkArea.Height - 24);
+        L.Bind(dialog, Window.TitleProperty, titleKey);
+        var message = new TextBlock
         {
-            Owner = this,
-            Width = 560, MaxHeight = Math.Max(360, SystemParameters.WorkArea.Height - 24),
-            SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false
+            TextWrapping = TextWrapping.Wrap
         };
-        L.Bind(dialog, Window.TitleProperty, alreadySaved ? "Shell.NotebookSaved" : "Shell.FolderImportSaveErrorTitle");
-        var panel = new DockPanel { Margin = new Thickness(24) }; dialog.Content = panel;
-        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        DockPanel.SetDock(actions, Dock.Bottom); panel.Children.Add(actions);
+        L.Bind(message, TextBlock.TextProperty, alreadySaved ? "Shell.RetryFolderOpenDescription" : "Shell.RetryFolderSaveDescription", error);
+        var shell = DialogKit.Compose(dialog, L.Text(titleKey), null, new ScrollViewer { Content = message, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 340 });
+        L.Bind(shell.Title, TextBlock.TextProperty, titleKey);
         var cancel = new Button
         {
-            IsCancel = true, MinHeight = 44, MinWidth = 100,
+            IsCancel = true, MinHeight = 44, MinWidth = 100, Margin = new Thickness(8, 0, 0, 0),
             Style = TryFindResource("SecondaryButton") as Style
         };
         L.Bind(cancel, ContentControl.ContentProperty, alreadySaved ? "Shell.Done" : "Shell.Cancel");
         L.Bind(cancel, AutomationProperties.NameProperty, alreadySaved ? "Shell.KeepSavedNotebookClose" : "Shell.CancelFolderImport");
-        actions.Children.Add(cancel);
+        shell.Actions.Children.Add(cancel);
         var retry = new Button
         {
             IsDefault = true, MinHeight = 44, MinWidth = 100,
@@ -194,13 +195,7 @@ public partial class MainWindow
         };
         L.Bind(retry, ContentControl.ContentProperty, alreadySaved ? "Shell.RetryOpen" : "Shell.RetrySave");
         L.Bind(retry, AutomationProperties.NameProperty, alreadySaved ? "Shell.RetryOpenSavedNotebook" : "Shell.RetrySaveImportedNotebook");
-        retry.Click += (_, _) => dialog.DialogResult = true; actions.Children.Add(retry);
-        var message = new TextBlock
-        {
-            TextWrapping = TextWrapping.Wrap
-        };
-        L.Bind(message, TextBlock.TextProperty, alreadySaved ? "Shell.RetryFolderOpenDescription" : "Shell.RetryFolderSaveDescription", error);
-        panel.Children.Add(new ScrollViewer { Content = message, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 340 });
+        retry.Click += (_, _) => dialog.DialogResult = true; shell.Actions.Children.Add(retry);
         return dialog.ShowDialog() == true;
     }
 }

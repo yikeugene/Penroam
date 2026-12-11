@@ -25,7 +25,7 @@ public sealed class PageManagerDialog : Window
     }
     private readonly ListBox _pages = new() { SelectionMode = SelectionMode.Extended, AllowDrop = true, BorderThickness = new Thickness(0) };
     private readonly ComboBox _sections = new() { MinHeight = 44, MinWidth = 180, DisplayMemberPath = "Title", Margin = new Thickness(3) };
-    private readonly TextBlock _status = new() { Margin = new Thickness(3, 8, 3, 8), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new() { Margin = new Thickness(3, 6, 3, 0), TextWrapping = TextWrapping.Wrap, FontSize = 13 };
     private readonly Dictionary<string, BitmapSource> _thumbnails;
     private readonly ObservableCollection<PageCard> _cards = [];
     private readonly Func<NotePage, Task<BitmapSource?>>? _render;
@@ -40,12 +40,12 @@ public sealed class PageManagerDialog : Window
     public PageManagerDialog(Window owner, NotebookDocument document, IReadOnlyDictionary<string, BitmapSource> thumbnails,
         Func<NotePage, Task<BitmapSource?>>? render = null)
     {
-        Owner = owner?.IsLoaded == true ? owner : null; Title = L.Text("Controls.PageManager.Title"); Width = 940; Height = 720; MinWidth = 660; MinHeight = 440;
-        MaxHeight = SystemParameters.WorkArea.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false; Background = Brushes.White;
+        DialogKit.Prepare(this, owner, L.Text("Controls.PageManager.Title"), 940, 720);
+        MinWidth = 660; MinHeight = 440; MaxHeight = SystemParameters.WorkArea.Height;
         EditedDocument = document.Snapshot(); _thumbnails = new(thumbnails); _render = render;
-        var root = new DockPanel { Margin = new Thickness(20) }; var header = new StackPanel(); DockPanel.SetDock(header, Dock.Top);
-        header.Children.Add(new TextBlock { Text = L.Text("Controls.PageManager.Title"), FontSize = 24, FontWeight = FontWeights.SemiBold });
-        header.Children.Add(new TextBlock { Text = L.Text("Controls.PageManager.Intro"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) });
+        var root = new DockPanel(); var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; DockPanel.SetDock(header, Dock.Top);
+        var layout = DialogKit.Compose(this, L.Text("Controls.PageManager.Title"), L.Text("Controls.PageManager.Intro"), root);
+        layout.Body.Padding = new Thickness(DialogKit.Gutter, 14, DialogKit.Gutter, 14);
         var actions = new WrapPanel();
         void ActionButton(string text, Action action) => actions.Children.Add(OrganizationDialogUi.Button(this, text, action));
         ActionButton(L.Text("Controls.Common.SelectAll"), () => _pages.SelectAll());
@@ -71,11 +71,9 @@ public sealed class PageManagerDialog : Window
             DialogResult = true;
         }));
         header.Children.Add(destinations); header.Children.Add(_status); root.Children.Add(header);
-        var bottom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        DockPanel.SetDock(bottom, Dock.Bottom);
         var cancel = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Cancel"), () => DialogResult = false); cancel.IsCancel = true;
         var apply = OrganizationDialogUi.Button(this, L.Text("Controls.PageManager.Apply"), () => DialogResult = true); apply.IsDefault = true;
-        bottom.Children.Add(cancel); bottom.Children.Add(apply); root.Children.Add(bottom);
+        OrganizationDialogUi.Actions(this, root, cancel, apply);
         ScrollViewer.SetHorizontalScrollBarVisibility(_pages, ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(_pages, ScrollBarVisibility.Auto);
         _pages.ItemsSource = _cards; _pages.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)));
@@ -84,11 +82,15 @@ public sealed class PageManagerDialog : Window
         select.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, new Binding("IsSelected") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(ListBoxItem), 1), Mode = BindingMode.TwoWay }); card.AppendChild(select);
         var image = new FrameworkElementFactory(typeof(Image)); image.SetBinding(Image.SourceProperty, new Binding(nameof(PageCard.Thumbnail)));
         image.SetValue(FrameworkElement.HeightProperty, 160d); image.SetValue(Image.StretchProperty, Stretch.Uniform);
+        var frame = new FrameworkElementFactory(typeof(Border)); frame.SetValue(Border.BackgroundProperty, DialogKit.Subtle);
+        frame.SetValue(Border.CornerRadiusProperty, new CornerRadius(6)); frame.SetValue(Border.PaddingProperty, new Thickness(4));
+        frame.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 6, 0, 0)); frame.AppendChild(image);
         var caption = new FrameworkElementFactory(typeof(TextBlock)); caption.SetBinding(TextBlock.TextProperty, new Binding(nameof(PageCard.Caption)));
         caption.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); caption.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold); caption.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 6, 0, 0)); card.AppendChild(caption);
         var sectionLabel = new FrameworkElementFactory(typeof(TextBlock)); sectionLabel.SetBinding(TextBlock.TextProperty, new Binding(nameof(PageCard.Section)));
-        sectionLabel.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); sectionLabel.SetValue(TextBlock.FontSizeProperty, 11d); card.AppendChild(sectionLabel);
-        card.AppendChild(image);
+        sectionLabel.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); sectionLabel.SetValue(TextBlock.FontSizeProperty, 12d);
+        sectionLabel.SetValue(TextBlock.ForegroundProperty, DialogKit.Muted); card.AppendChild(sectionLabel);
+        card.AppendChild(frame);
         _pages.ItemTemplate = new DataTemplate { VisualTree = card }; AutomationProperties.SetName(_pages, L.Text("Controls.PageManager.Grid"));
         _pages.SelectionChanged += (_, _) => _status.Text = L.Text("Controls.PageManager.SelectionSummary", _pages.SelectedItems.Count, _cards.Count);
         _pages.PreviewMouseLeftButtonDown += (_, e) =>
@@ -120,7 +122,9 @@ public sealed class PageManagerDialog : Window
             { PageOrganization.MoveBefore(EditedDocument, ids, target.Page.Id); Rebuild(ids); }
             e.Handled = true;
         };
-        root.Children.Add(_pages); Content = root; Rebuild([]);
+        _pages.Background = DialogKit.Surface; _pages.Padding = new Thickness(6);
+        var grid = DialogKit.CardBorder(_pages, 0); grid.Padding = new Thickness(0); grid.ClipToBounds = true;
+        root.Children.Add(grid); Rebuild([]);
         Loaded += async (_, _) => await RenderMissingThumbnailsAsync(); Closed += (_, _) => _closed = true;
     }
 

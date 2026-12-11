@@ -10,21 +10,28 @@ public sealed class DocumentCompletionDialog : Window
 {
     public DocumentCompletionDialog(Window owner, string path, int pages)
     {
-        Owner = owner; Title = L.Text("Controls.DocumentCompletion.Title"); Width = 480; SizeToContent = SizeToContent.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize;
-        var panel = new StackPanel { Margin = new Thickness(24) }; Content = panel;
-        panel.Children.Add(new TextBlock { Text = L.Text("Controls.DocumentCompletion.Exported", pages, L.Text(pages == 1 ? "Controls.Common.PageSingular" : "Controls.Common.PagePlural")), FontSize = 22, FontWeight = FontWeights.SemiBold });
-        panel.Children.Add(new TextBlock { Text = Path.GetFileName(path), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 8) });
-        var error = new TextBlock { TextWrapping = TextWrapping.Wrap }; panel.Children.Add(error);
-        var buttons = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) }; panel.Children.Add(buttons);
+        DialogKit.Prepare(this, null, L.Text("Controls.DocumentCompletion.Title"), 520, double.NaN);
+        Owner = owner; ResizeMode = ResizeMode.NoResize;
+        // A finished export is a short confirmation: what was written, where, and what to do next.
+        var file = new DockPanel();
+        var glyph = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Background = DialogKit.AccentSoft, Margin = new Thickness(0, 0, 14, 0),
+            Child = new TextBlock { Text = "\uE8A5", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 18,
+                Foreground = DialogKit.Accent, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+        file.Children.Add(glyph);
+        var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        names.Children.Add(new TextBlock { Text = Path.GetFileName(path), TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold });
+        var folder = DialogKit.Hint(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ""); folder.Margin = new Thickness(0, 2, 0, 0); names.Children.Add(folder);
+        file.Children.Add(names);
+        var layout = DialogKit.Compose(this, L.Text("Controls.DocumentCompletion.Exported", pages, L.Text(pages == 1 ? "Controls.Common.PageSingular" : "Controls.Common.PagePlural")), null, DialogKit.CardBorder(file, 0));
+        var error = layout.Message;
         void Add(string text, Action action)
         {
-            var button = new Button { Content = text, MinHeight = 44, Margin = new Thickness(0, 0, 8, 0), Style = TryFindResource("SecondaryButton") as Style };
-            button.Click += (_, _) => { try { action(); } catch (Exception ex) { error.Text = ex.Message; } }; buttons.Children.Add(button);
+            var button = DialogKit.Secondary(text); button.Margin = new Thickness(0, 0, 8, 0);
+            button.Click += (_, _) => { try { action(); } catch (Exception ex) { error.Text = ex.Message; } }; layout.Leading.Children.Add(button);
         }
         Add(L.Text("Controls.DocumentCompletion.Open"), () => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }));
         Add(L.Text("Controls.DocumentCompletion.ShowFolder"), () => Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true, Arguments = "/select,\"" + Path.GetFullPath(path) + "\"" }));
-        var done = new Button { Content = L.Text("Controls.Common.Done"), IsDefault = true, IsCancel = true, MinHeight = 44, Style = TryFindResource("PrimaryButton") as Style };
-        done.Click += (_, _) => DialogResult = true; buttons.Children.Add(done);
+        var done = DialogKit.Primary(L.Text("Controls.Common.Done")); done.IsCancel = true;
+        done.Click += (_, _) => DialogResult = true; layout.Actions.Children.Add(done);
     }
 }

@@ -19,13 +19,14 @@ public sealed class DocumentOperationDialog : Window
     private bool _succeeded;
     private DocumentOperationDialog(Window owner, string title)
     {
-        Owner = owner; Title = title; Width = 470; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false;
-        var panel = new StackPanel { Margin = new Thickness(24) };
-        panel.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold });
-        _message.Text = title; AutomationProperties.SetLiveSetting(_message, System.Windows.Automation.AutomationLiveSetting.Polite);
-        panel.Children.Add(_message); panel.Children.Add(_progress); _cancel.Margin = new Thickness(0, 20, 0, 0); panel.Children.Add(_cancel); Content = panel;
-        _cancel.Style = TryFindResource("SecondaryButton") as Style; _cancel.Click += (_, _) => Cancel();
+        DialogKit.Prepare(this, null, title, 500, double.NaN);
+        Owner = owner; ResizeMode = ResizeMode.NoResize;
+        var panel = new StackPanel();
+        _message.Text = title; _message.Margin = new Thickness(0, 0, 0, 16); AutomationProperties.SetLiveSetting(_message, System.Windows.Automation.AutomationLiveSetting.Polite);
+        panel.Children.Add(_message); panel.Children.Add(_progress);
+        var layout = DialogKit.Compose(this, title, null, panel);
+        _cancel.Style = TryFindResource("SecondaryButton") as Style; _cancel.HorizontalAlignment = HorizontalAlignment.Stretch; _cancel.Click += (_, _) => Cancel();
+        layout.Actions.Children.Add(_cancel);
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { Cancel(); e.Handled = true; } };
         Closing += OnClosing;
     }

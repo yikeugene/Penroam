@@ -34,31 +34,23 @@ public sealed class ExtendPageDialog : Window
     {
         ArgumentNullException.ThrowIfNull(page);
         _page = page.Snapshot();
-        Title = L.Text("Controls.Extend.Title"); Width = 640; Height = 640; MinWidth = 540; MinHeight = 610;
-        MaxHeight = SystemParameters.WorkArea.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false;
-        Background = Brushes.White;
+        DialogKit.Prepare(this, null, L.Text("Controls.Extend.Title"), 640, 660);
+        MinWidth = 540; MinHeight = 610; MaxHeight = SystemParameters.WorkArea.Height;
         _preview = new ExtensionPreview(preview);
         _canvas.Children.Add(_preview);
         _canvas.SizeChanged += (_, _) => UpdatePreview();
 
-        var root = new Grid { Margin = new Thickness(16) };
-        foreach (var height in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto })
+        var root = new Grid();
+        foreach (var height in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto })
             root.RowDefinitions.Add(new RowDefinition { Height = height });
-        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-        header.Children.Add(new TextBlock { Text = L.Text("Controls.Extend.Heading"), FontSize = 23, FontWeight = FontWeights.SemiBold });
-        header.Children.Add(new TextBlock
-        {
-            Text = L.Text("Controls.Extend.Intro"),
-            FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Brush("#65736D"), Margin = new Thickness(0, 4, 0, 0)
-        });
-        root.Children.Add(header);
+        var layout = DialogKit.Compose(this, L.Text("Controls.Extend.Heading"), L.Text("Controls.Extend.Intro"), root);
+        layout.Body.Padding = new Thickness(DialogKit.Gutter, 16, DialogKit.Gutter, 12);
         var previewFrame = new Border
         {
-            Background = Brush("#F5F4F0"), BorderBrush = Brush("#DDE3DC"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 0, 8), Child = _canvas
+            Background = DialogKit.Brush("Workspace", 236, 237, 232), BorderBrush = DialogKit.Stroke, BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 0, 12), Child = _canvas
         };
-        Grid.SetRow(previewFrame, 1); root.Children.Add(previewFrame);
+        root.Children.Add(previewFrame);
         AddHandle(-1, -1, L.Text("Controls.Extend.Direction.Topleft"), Cursors.SizeNWSE); AddHandle(0, -1, L.Text("Controls.Extend.Direction.Top"), Cursors.SizeNS);
         AddHandle(1, -1, L.Text("Controls.Extend.Direction.Topright"), Cursors.SizeNESW); AddHandle(-1, 0, L.Text("Controls.Extend.Direction.Left"), Cursors.SizeWE);
         AddHandle(1, 0, L.Text("Controls.Extend.Direction.Right"), Cursors.SizeWE); AddHandle(-1, 1, L.Text("Controls.Extend.Direction.Bottomleft"), Cursors.SizeNESW);
@@ -75,7 +67,7 @@ public sealed class ExtendPageDialog : Window
             var button = MakeButton(title, action); button.Padding = new Thickness(6); button.FontSize = 12;
             Grid.SetColumn(button, column); actions.Children.Add(button);
         }
-        Grid.SetRow(actions, 2); root.Children.Add(actions);
+        Grid.SetRow(actions, 1); root.Children.Add(actions);
 
         var inputs = new Grid { Margin = new Thickness(0, 0, 0, 8) };
         var sides = new[]
@@ -98,18 +90,16 @@ public sealed class ExtendPageDialog : Window
             AutomationProperties.SetHelpText(input, L.Text("Controls.Extend.NumberHelp"));
             input.TextChanged += (_, _) => { if (!_settingFields) ReadFields(); };
             input.PreviewKeyDown += (_, e) => AdjustNumber(input, e);
-            group.Children.Add(new Label { Content = L.Text("Controls.Extend.SideLabel", label), Target = input, FontSize = 12, Padding = new Thickness(0, 0, 0, 3) });
+            group.Children.Add(new Label { Content = L.Text("Controls.Extend.SideLabel", label), Target = input, FontSize = 12, Padding = new Thickness(0, 0, 0, 4) });
             group.Children.Add(input); _fields.Add(side, input); Grid.SetColumn(group, index); inputs.Children.Add(group);
         }
-        Grid.SetRow(inputs, 3); root.Children.Add(inputs);
+        Grid.SetRow(inputs, 2); root.Children.Add(inputs);
         var summary = new StackPanel(); summary.Children.Add(_dimensions); summary.Children.Add(_status);
-        Grid.SetRow(summary, 4); root.Children.Add(summary);
-        var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+        Grid.SetRow(summary, 3); root.Children.Add(summary);
         var cancel = MakeButton(L.Text("Controls.Common.Cancel"), () => DialogResult = false); cancel.IsCancel = true;
         _apply = MakeButton(L.Text("Controls.Extend.Title"), () => { if (ReadFields()) DialogResult = true; });
         _apply.IsDefault = true; _apply.Style = TryFindResource("PrimaryButton") as Style;
-        footer.Children.Add(cancel); footer.Children.Add(_apply); Grid.SetRow(footer, 5); root.Children.Add(footer);
-        Content = root;
+        foreach (var button in new[] { cancel, _apply }) { button.MinWidth = 96; button.Margin = new Thickness(8, 0, 0, 0); layout.Actions.Children.Add(button); }
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || _drag is null) return;

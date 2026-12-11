@@ -4747,4 +4747,28 @@ Drag to reorder. Use Manage pens to edit or hide.</value>
   <data name="Messages.Import.AttachmentTooLarge" xml:space="preserve">
     <value>This attachment exceeds the 512 MiB limit for editable notebook backups. Choose a smaller source file.</value>
   </data>
+  <data name="Controls.Workspace.Subtitle" xml:space="preserve">
+    <value>These settings apply to this device only and are not included in notebook backups.</value>
+  </data>
+  <data name="Controls.Workspace.Browse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="Controls.Workspace.IntervalRange" xml:space="preserve">
+    <value>From 1 to 168 hours</value>
+  </data>
+  <data name="Controls.Workspace.RetentionRange" xml:space="preserve">
+    <value>From 1 to 100 backups</value>
+  </data>
+  <data name="Controls.Preset.Subtitle" xml:space="preserve">
+    <value>Changes take effect only after you choose Save and Use.</value>
+  </data>
+  <data name="Controls.Preset.PenGroup" xml:space="preserve">
+    <value>Pen</value>
+  </data>
+  <data name="Controls.Preset.InkGroup" xml:space="preserve">
+    <value>Ink</value>
+  </data>
+  <data name="Controls.Preset.BehaviourGroup" xml:space="preserve">
+    <value>Behaviour</value>
+  </data>
 </root>

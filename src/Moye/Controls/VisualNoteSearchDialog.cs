@@ -31,14 +31,13 @@ public sealed class VisualNoteSearchDialog : Window
 
     public VisualNoteSearchDialog(Window owner, NotebookDocument book, PagePreviewRenderer renderer)
     {
-        Owner = owner?.IsLoaded == true ? owner : null; Title = L.Text("Controls.VisualSearch.Title"); Width = 780; Height = 660;
+        DialogKit.Prepare(this, owner, L.Text("Controls.VisualSearch.Title"), 780, 660);
         MinWidth = 480; MinHeight = 420; MaxHeight = SystemParameters.WorkArea.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false; Background = Brushes.White;
         _book = book.Snapshot(); _renderer = renderer;
-        var root = new DockPanel { Margin = new Thickness(22) };
-        var heading = new StackPanel(); DockPanel.SetDock(heading, Dock.Top);
-        heading.Children.Add(new TextBlock { Text = Title, FontSize = 24, FontWeight = FontWeights.SemiBold });
-        heading.Children.Add(new TextBlock { Text = L.Text("Controls.VisualSearch.Intro"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
+        var root = new DockPanel();
+        var layout = DialogKit.Compose(this, Title, L.Text("Controls.VisualSearch.Intro"), root);
+        layout.Body.Padding = new Thickness(DialogKit.Gutter, 12, DialogKit.Gutter, 14);
+        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(heading, Dock.Top);
         var filters = new WrapPanel();
         var filterLabel = new FrameworkElementFactory(typeof(TextBlock));
         filterLabel.SetBinding(TextBlock.TextProperty, new Binding { Converter = new FilterLabelConverter() });
@@ -52,25 +51,26 @@ public sealed class VisualNoteSearchDialog : Window
         _section.SelectedIndex = 0;
         foreach (var (label, input) in new[] { (L.Text("Controls.Common.Color"), _color), (L.Text("Controls.VisualSearch.Position"), _position), (L.Text("Controls.VisualSearch.Mark"), _mark), (L.Text("Controls.Common.Section"), _section) })
         {
-            var group = new StackPanel { Margin = new Thickness(0, 4, 10, 0) }; group.Children.Add(new Label { Content = label, Target = input }); group.Children.Add(input); filters.Children.Add(group);
+            var group = new StackPanel { Margin = new Thickness(0, 4, 12, 0) }; group.Children.Add(new Label { Content = label, Target = input }); group.Children.Add(input); filters.Children.Add(group);
             AutomationProperties.SetName(input, label); input.SelectionChanged += async (_, _) => { if (IsLoaded) await SearchAsync(); };
         }
         heading.Children.Add(filters); heading.Children.Add(_status); root.Children.Add(heading);
-        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        DockPanel.SetDock(buttons, Dock.Bottom);
         _loadMore = OrganizationDialogUi.Button(this, L.Text("Controls.VisualSearch.LoadMore"), async () => await LoadMoreAsync());
-        _loadMore.Name = "LoadMoreVisualSearchResults"; _loadMore.Visibility = Visibility.Collapsed;
+        _loadMore.Name = "LoadMoreVisualSearchResults"; _loadMore.Visibility = Visibility.Collapsed; _loadMore.Margin = new Thickness(0);
         L.Bind(_loadMore, ContentControl.ContentProperty, "Controls.VisualSearch.LoadMore");
         L.Bind(_loadMore, AutomationProperties.NameProperty, "Controls.VisualSearch.LoadMore");
+        layout.Leading.Children.Add(_loadMore);
         var close = OrganizationDialogUi.Button(this, L.Text("Controls.Common.Close"), () => DialogResult = false); close.IsCancel = true;
         var open = OrganizationDialogUi.Button(this, L.Text("Controls.VisualSearch.Open"), () => { if (Result is not null) DialogResult = true; }); open.IsEnabled = false;
-        buttons.Children.Add(_loadMore); buttons.Children.Add(close); buttons.Children.Add(open); root.Children.Add(buttons);
+        open.Style = DialogKit.Style("PrimaryButton") ?? open.Style;
+        OrganizationDialogUi.Actions(this, root, close, open);
         _results.SelectionChanged += (_, _) => open.IsEnabled = Result is not null;
         _results.MouseDoubleClick += (_, _) => { if (Result is not null) DialogResult = true; };
         _results.KeyDown += (_, e) => { if (e.Key == Key.Enter && Result is not null) { DialogResult = true; e.Handled = true; } };
         L.Bind(_results, AutomationProperties.NameProperty, "Controls.VisualSearch.Results");
         ScrollViewer.SetHorizontalScrollBarVisibility(_results, ScrollBarVisibility.Disabled);
-        root.Children.Add(_results); Content = root;
+        _results.Padding = new Thickness(6);
+        var card = DialogKit.CardBorder(_results, 0); card.Padding = new Thickness(0); card.ClipToBounds = true; root.Children.Add(card);
         Loaded += async (_, _) => await SearchAsync();
         Closed += (_, _) => { _closed = true; _search?.Cancel(); };
     }

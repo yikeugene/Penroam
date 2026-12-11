@@ -16,14 +16,15 @@ public sealed class StudyInboxDialog : Window
     private readonly ListBox _items = new() { BorderThickness = new Thickness(0), Margin = new Thickness(0, 12, 0, 8) };
     private readonly TextBox _query = new() { MinHeight = 44, Margin = new Thickness(0, 8, 0, 6) };
     private readonly CheckBox _resolved = new() { Content = L.Text("Controls.StudyInbox.IncludeResolved"), MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = DialogKit.Muted, FontSize = 13 };
     public StudyInboxItem? Result => _items.SelectedItem as StudyInboxItem;
 
     public StudyInboxDialog(Window owner, MainViewModel model, bool resumeOnly = false)
     {
         _model = model; _resumeOnly = resumeOnly;
         var root = StudyDialogUi.Initialize(this, owner, resumeOnly ? L.Text("Controls.StudyInbox.ResumeTitle") : L.Text("Controls.StudyInbox.QuestionTitle"), 760, 640);
-        var heading = new StackPanel(); DockPanel.SetDock(heading, Dock.Top);
+        if (DialogKit.LayoutOf(root) is { } layout) layout.Body.Padding = new Thickness(DialogKit.Gutter, 16, DialogKit.Gutter, 16);
+        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; DockPanel.SetDock(heading, Dock.Top);
         heading.Children.Add(new TextBlock { Text = resumeOnly ? L.Text("Controls.StudyInbox.ResumeIntro") : L.Text("Controls.StudyInbox.QuestionIntro"), TextWrapping = TextWrapping.Wrap });
         AutomationProperties.SetName(_query, resumeOnly ? L.Text("Controls.StudyInbox.FilterResume") : L.Text("Controls.StudyInbox.FilterQuestions")); heading.Children.Add(_query);
         if (!resumeOnly) heading.Children.Add(_resolved);
@@ -33,6 +34,7 @@ public sealed class StudyInboxDialog : Window
         var edit = OrganizationDialogUi.Button(this, L.Text("Controls.StudyInbox.Edit"), EditSelected);
         var remove = OrganizationDialogUi.Button(this, L.Text("Controls.StudyInbox.Remove"), RemoveSelected);
         var open = OrganizationDialogUi.Button(this, L.Text("Controls.StudyInbox.Open"), () => { if (Result is not null) DialogResult = true; });
+        open.Style = DialogKit.Style("PrimaryButton") ?? open.Style;
         actions.Children.Add(close); actions.Children.Add(remove); actions.Children.Add(edit); actions.Children.Add(open);
         void Selected() { edit.IsEnabled = remove.IsEnabled = open.IsEnabled = Result is not null; }
         _items.SelectionChanged += (_, _) => Selected(); Selected();
@@ -51,7 +53,9 @@ public sealed class StudyInboxDialog : Window
         Label(nameof(StudyInboxItem.Location), false); Label(nameof(StudyInboxItem.Heading), true); Label(nameof(StudyInboxItem.Detail), false);
         _items.ItemTemplate = new DataTemplate { VisualTree = panel };
         ScrollViewer.SetHorizontalScrollBarVisibility(_items, ScrollBarVisibility.Disabled); ScrollViewer.SetVerticalScrollBarVisibility(_items, ScrollBarVisibility.Auto);
-        AutomationProperties.SetName(_items, resumeOnly ? L.Text("Controls.StudyInbox.ResumeTitle") : L.Text("Controls.StudyInbox.Items")); root.Children.Add(_items);
+        AutomationProperties.SetName(_items, resumeOnly ? L.Text("Controls.StudyInbox.ResumeTitle") : L.Text("Controls.StudyInbox.Items"));
+        _items.Margin = new Thickness(0); _items.Padding = new Thickness(6);
+        var card = DialogKit.CardBorder(_items, 0); card.Padding = new Thickness(0); card.ClipToBounds = true; root.Children.Add(card);
         _query.TextChanged += (_, _) => Refresh(); _resolved.Checked += (_, _) => Refresh(); _resolved.Unchecked += (_, _) => Refresh();
         Loaded += (_, _) => { Refresh(); _query.Focus(); };
     }
