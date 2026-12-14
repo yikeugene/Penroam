@@ -6,15 +6,15 @@ Penroam should support a complete university workflow: write during a lecture, a
 
 ## Current baseline
 
-This status reflects **Penroam 1.6.3**, reviewed on **2026-12-14**. Checked items describe implemented behavior. Unchecked items remain work to complete. Physical pen and touch behavior still needs device testing.
+This status reflects **Penroam 1.6.4**, reviewed on **2026-12-14**. Checked items describe implemented behavior. Unchecked items remain work to complete. Physical pen and touch behavior still needs device testing.
 
-Version 1.6.3 adds shapes, drawing guides, optional pen gestures, selection rotation and grouping, image cropping and locking, paper customization and page rotation. The tablet workspace supports docking the toolbar on any edge, switching to full screen in tablet posture and using touch gestures for undo, redo and Fit Width. See the [current release notes](docs/RELEASE_NOTES_1.6.3.md) and [user guide](docs/USER_GUIDE.md) for details.
+Version 1.6.4 adds a resizable reference pane with keyboard navigation and sharper rendering at different zoom levels. The page organizer can filter by section and select or clear all visible pages. See the [current release notes](docs/RELEASE_NOTES_1.6.4.md) and [user guide](docs/USER_GUIDE.md) for details.
 
 Still open: reliable revised-PDF comparison with annotation alignment/OCR; persistent regional history; original/side-note cross-reference export; handwriting/image-color/date-based retrieval; automatic diagnosis and spaced review. Physical pen/touch and broader native IME validation remain pending.
 
 Penroam is the new name for Moye; its 1.0.0 release restarted application version numbering without renaming existing libraries or `.moye` files. Older Moye 1.3–1.12 release numbers do not represent newer Penroam releases. Historical changes and their original verification scope remain in the versioned release notes and [GitHub Releases](https://github.com/yikeugene/Penroam/releases).
 
-Penroam 1.6.3 writes **schema 6 / backup format 6**, reads backup formats 1–6 and keeps both preference formats at 1. Penroam 1.5.4 and earlier cannot open schema or format 6. Keep a backup made with the older app before upgrading. See [file compatibility](docs/FILE_FORMAT.md) for earlier formats. PDF search has no OCR, recovery cannot guarantee the last input events, and the reference pane is read-only.
+Penroam 1.6.4 writes **schema 6 / backup format 6**, reads backup formats 1–6 and keeps both preference formats at 1. Penroam 1.5.4 and earlier cannot open schema or format 6. Keep a backup made with the older app before upgrading. See [file compatibility](docs/FILE_FORMAT.md) for earlier formats. PDF search has no OCR, recovery cannot guarantee the last input events, and the reference pane is read-only.
 
 ## Status and evidence
 
@@ -216,6 +216,7 @@ P2 changes that introduce new persistent fields or document modes need a documen
 - [x] Page thumbnails, add, delete, duplicate and reorder using move-up/down commands.
 - [x] Included in Penroam 1.0.0: multi-page thumbnail selection, drag/button reordering, bulk duplicate/delete, section moves and atomic cross-notebook move/copy. Checked Undo Transfer refuses to overwrite later changes.
 - [x] *1.6.3* · rotate ordinary pages a quarter turn with their ink, text, images, paper guides and study anchors, as one undoable step. PDF and practice pages keep their orientation.
+- [x] *1.6.4* · the organizer shows all sections or one, and Select all toggles to Clear selection.
 - [ ] Validate organizer drag/keyboard/touch behavior on the native desktop.
 - [ ] Preserve ink, text, image and PDF alignment during page transformations and bulk operations.
 
@@ -336,7 +337,8 @@ Type supports free-flowing text and fixed text boxes, whole-item formatting, pla
 **Status: Partial. Priority: P1.**
 
 - [x] Included in Penroam 1.0.0: a read-only reference snapshot beside the main editor, including other notebooks or PDF pages; independent page navigation, zoom, refresh and return-to-writing action.
-- [ ] Support adjustable ratios and horizontal/vertical arrangements.
+- [x] *1.6.4* · a compact reference pane with a draggable width, vector rendering that stays sharp at any zoom and display scale, PDF and image redrawing for the current zoom, keyboard page turning and refresh on reopening.
+- [ ] Support horizontal/vertical arrangements and pinch zoom inside the reference.
 - [ ] Define the active editing pane, shared-document save/history ownership, independent navigation and safe pen focus transfer.
 
 ### 29. Infinite Canvas

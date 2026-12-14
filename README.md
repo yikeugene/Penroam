@@ -6,15 +6,15 @@ An offline handwriting notebook for Windows 11. Penroam, formerly Moye, combines
 
 ## Get started
 
-1. Download [Penroam-1.6.3-Setup-win-x64.exe](https://github.com/yikeugene/Penroam/releases/download/v1.6.3/Penroam-1.6.3-Setup-win-x64.exe) from the [Releases page](https://github.com/yikeugene/Penroam/releases).
+1. Download [Penroam-1.6.4-Setup-win-x64.exe](https://github.com/yikeugene/Penroam/releases/download/v1.6.4/Penroam-1.6.4-Setup-win-x64.exe) from the [Releases page](https://github.com/yikeugene/Penroam/releases).
 2. Run the installer, then open the **Penroam** desktop or Start menu shortcut. The .NET runtime is included; no separate runtime installation or administrator account is needed.
 3. Choose **New Notebook**, select a paper template and start writing. A mouse works too; pressure input requires a Windows Ink-compatible active pen.
 
 Penroam requires **Windows 11 x64**. Writing and saving work without an account or an internet connection. The installer is currently unsigned; release assets include SHA-256 checksums.
 
-**Before upgrading, back up all notebooks with your current app and keep the backup separately.** Penroam 1.6.3 upgrades libraries to **SQLite schema 6**, writes **`.moye` backup format 6** and reads formats 1–6. Penroam 1.5.4 and earlier cannot open the upgraded library or new backups. Uninstalling does not reverse the migration. See [compatibility](docs/FILE_FORMAT.md#compatibility).
+**Before upgrading, back up all notebooks with your current app and keep the backup separately.** Penroam 1.6.4 keeps the 1.6.3 file formats. It uses **SQLite schema 6**, writes **`.moye` backup format 6** and reads formats 1–6. Penroam 1.5.4 and earlier cannot open the upgraded library or new backups. Uninstalling does not reverse the migration. See [compatibility](docs/FILE_FORMAT.md#compatibility).
 
-Version **1.6.3** adds shapes and drawing guides, rotation and grouping, reversible image cropping, customizable paper and a floating tablet toolbar that docks on any edge. See the [current release notes](docs/RELEASE_NOTES_1.6.3.md) or [browse past releases](https://github.com/yikeugene/Penroam/releases).
+Version **1.6.4** adds a resizable reference pane with sharper zoom and keyboard navigation. In **Manage pages**, you can now filter by section and select or clear all visible pages. See the [current release notes](docs/RELEASE_NOTES_1.6.4.md) or [browse past releases](https://github.com/yikeugene/Penroam/releases).
 
 ## Features
 
@@ -44,7 +44,7 @@ New installations default to `%LOCALAPPDATA%\Programs\Penroam`. Upgrades recogni
 
 Normal launches check GitHub for newer stable releases. **Update now** downloads and verifies the installer checksum, saves pending notes and closes the app for installation. Manual checks are available through **Help → Check for updates…** or **Check for updates** on the notebook home screen. Update requests include the app version, not notebook content. Launching with `--data-dir` disables both startup and manual update checks.
 
-Install 1.6.3 manually when upgrading from 1.1.0 or earlier. Closing the app and running a newer installer remains a manual fallback. See [in-app updates](docs/USER_GUIDE.md#in-app-updates) for cancellation, retry and installation behavior.
+Install 1.6.4 manually when upgrading from 1.1.0 or earlier. Closing the app and running a newer installer remains a manual fallback. See [in-app updates](docs/USER_GUIDE.md#in-app-updates) for cancellation, retry and installation behavior.
 
 ## Build from source
 
@@ -73,7 +73,7 @@ See [CONTRIBUTING.md](https://github.com/yikeugene/Penroam/blob/master/CONTRIBUT
 
 ## Verification and limitations
 
-Use the [current release notes](docs/RELEASE_NOTES_1.6.3.md) and [GitHub Actions](https://github.com/yikeugene/Penroam/actions) for verification tied to a published build. Historical test counts do not establish the status of the current source.
+Use the [current release notes](docs/RELEASE_NOTES_1.6.4.md) and [GitHub Actions](https://github.com/yikeugene/Penroam/actions) for verification tied to a published build. Historical test counts do not establish the status of the current source.
 
 - Managed tests, detached WPF renders, packaged storage checks and installer checks cover different things. A detached render does not verify live keyboard focus, popups, IME composition, pen pressure, touch or palm rejection.
 - Physical pen/touch behavior, broader IME sessions, printer output and application-control compatibility require testing on the target device. Do not infer acceptance from a mouse test or successful CI run.

@@ -25,6 +25,8 @@ public sealed class PageManagerDialog : Window
     }
     private readonly ListBox _pages = new() { SelectionMode = SelectionMode.Extended, AllowDrop = true, BorderThickness = new Thickness(0) };
     private readonly ComboBox _sections = new() { MinHeight = 44, MinWidth = 180, DisplayMemberPath = "Title", Margin = new Thickness(3) };
+    private readonly ComboBox _filter = new() { MinHeight = 44, MinWidth = 200, Margin = new Thickness(3) };
+    private readonly Button _selectAll;
     private readonly TextBlock _status = new() { Margin = new Thickness(3, 6, 3, 0), TextWrapping = TextWrapping.Wrap, FontSize = 13 };
     private readonly Dictionary<string, BitmapSource> _thumbnails;
     private readonly ObservableCollection<PageCard> _cards = [];
@@ -46,9 +48,22 @@ public sealed class PageManagerDialog : Window
         var root = new DockPanel(); var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; DockPanel.SetDock(header, Dock.Top);
         var layout = DialogKit.Compose(this, L.Text("Controls.PageManager.Title"), L.Text("Controls.PageManager.Intro"), root);
         layout.Body.Padding = new Thickness(DialogKit.Gutter, 14, DialogKit.Gutter, 14);
+        // Which pages the grid shows; moving pages uses its own destination below.
+        var filterRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        filterRow.Children.Add(Label("Controls.PageManager.ShowSection"));
+        _filter.Items.Add(new ComboBoxItem { Content = L.Text("Controls.PageManager.AllSections") });
+        foreach (var section in EditedDocument.Sections) _filter.Items.Add(new ComboBoxItem { Content = section.Title, Tag = section.Id });
+        _filter.SelectedIndex = 0; AutomationProperties.SetName(_filter, L.Text("Controls.PageManager.FilterName"));
+        _filter.SelectionChanged += (_, _) => Rebuild(Selection());
+        filterRow.Children.Add(_filter); header.Children.Add(filterRow);
         var actions = new WrapPanel();
         void ActionButton(string text, Action action) => actions.Children.Add(OrganizationDialogUi.Button(this, text, action));
-        ActionButton(L.Text("Controls.Common.SelectAll"), () => _pages.SelectAll());
+        _selectAll = OrganizationDialogUi.Button(this, L.Text("Controls.Common.SelectAll"), () =>
+        {
+            // A second press clears the selection, so the same button undoes Select all.
+            if (AllSelected) _pages.UnselectAll(); else _pages.SelectAll();
+        });
+        actions.Children.Add(_selectAll);
         ActionButton(L.Text("Controls.PageManager.MoveUp"), () => Edit(ids => PageOrganization.MoveBy(EditedDocument, ids, -1)));
         ActionButton(L.Text("Controls.PageManager.MoveDown"), () => Edit(ids => PageOrganization.MoveBy(EditedDocument, ids, 1)));
         ActionButton(L.Text("Controls.Common.Duplicate"), () => { var ids = PageOrganization.Duplicate(EditedDocument, Selection()); Rebuild(ids); });
@@ -62,6 +77,7 @@ public sealed class PageManagerDialog : Window
         ActionButton(L.Text("Controls.PageManager.DeleteSelected"), () => Edit(ids => PageOrganization.Delete(EditedDocument, ids)));
         header.Children.Add(actions);
         var destinations = new WrapPanel(); _sections.ItemsSource = EditedDocument.Sections; _sections.SelectedIndex = 0;
+        destinations.Children.Add(Label("Controls.PageManager.MoveSelectedTo"));
         AutomationProperties.SetName(_sections, L.Text("Controls.Common.DestinationSection")); destinations.Children.Add(_sections);
         destinations.Children.Add(OrganizationDialogUi.Button(this, L.Text("Controls.PageManager.MoveSection"), () => { if (_sections.SelectedItem is NoteSection section) Edit(ids => PageOrganization.MoveToSection(EditedDocument, ids, section.Id)); }));
         destinations.Children.Add(OrganizationDialogUi.Button(this, L.Text("Controls.PageManager.Transfer"), () =>
@@ -92,7 +108,7 @@ public sealed class PageManagerDialog : Window
         sectionLabel.SetValue(TextBlock.ForegroundProperty, DialogKit.Muted); card.AppendChild(sectionLabel);
         card.AppendChild(frame);
         _pages.ItemTemplate = new DataTemplate { VisualTree = card }; AutomationProperties.SetName(_pages, L.Text("Controls.PageManager.Grid"));
-        _pages.SelectionChanged += (_, _) => _status.Text = L.Text("Controls.PageManager.SelectionSummary", _pages.SelectedItems.Count, _cards.Count);
+        _pages.SelectionChanged += (_, _) => { _status.Text = L.Text("Controls.PageManager.SelectionSummary", _pages.SelectedItems.Count, _cards.Count); UpdateSelectAll(); };
         _pages.PreviewMouseLeftButtonDown += (_, e) =>
         {
             var selected = FindCard(e.OriginalSource as DependencyObject);
@@ -129,6 +145,18 @@ public sealed class PageManagerDialog : Window
     }
 
     private IReadOnlyList<string> Selection() => _pages.SelectedItems.Cast<PageCard>().Select(card => card.Page.Id).ToArray();
+    private bool AllSelected => _cards.Count > 0 && _pages.SelectedItems.Count == _cards.Count;
+    /// <summary>The section the grid is limited to, or null for every section.</summary>
+    public string? VisibleSectionId => (_filter.SelectedItem as ComboBoxItem)?.Tag as string;
+    private void UpdateSelectAll()
+    {
+        var text = L.Text(AllSelected ? "Controls.PageManager.ClearSelection" : "Controls.Common.SelectAll");
+        _selectAll.Content = text; AutomationProperties.SetName(_selectAll, text);
+    }
+    private static TextBlock Label(string key) => new()
+    {
+        Text = L.Text(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 6, 0), Foreground = DialogKit.Muted
+    };
     private void Edit(Action<IReadOnlyList<string>> edit)
     {
         var ids = Selection(); if (ids.Count == 0) { _status.Text = L.Text("Controls.PageManager.SelectRequired"); return; }
@@ -137,7 +165,8 @@ public sealed class PageManagerDialog : Window
     private void Rebuild(IEnumerable<string> selection)
     {
         var ids = selection.ToHashSet(); _cards.Clear();
-        foreach (var section in EditedDocument.Sections)
+        var visible = VisibleSectionId;
+        foreach (var section in EditedDocument.Sections.Where(section => visible is null || section.Id == visible))
         {
             var index = 0;
             foreach (var page in EditedDocument.Pages.Where(page => page.SectionId == section.Id))
@@ -145,6 +174,7 @@ public sealed class PageManagerDialog : Window
         }
         foreach (var card in _cards.Where(card => ids.Contains(card.Page.Id))) _pages.SelectedItems.Add(card);
         _status.Text = L.Text("Controls.PageManager.PendingSummary", _pages.SelectedItems.Count, _cards.Count);
+        UpdateSelectAll();
         if (IsLoaded) _ = RenderMissingThumbnailsAsync();
     }
     private async Task RenderMissingThumbnailsAsync()

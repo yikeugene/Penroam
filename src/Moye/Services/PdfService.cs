@@ -97,7 +97,7 @@ public sealed class PdfService(INotebookRepository repository) : IPdfService
         var height = Math.Max(1, (int)Math.Ceiling(displayHeight * scale));
         var key = page.Pdf is { } source
             ? $"{source.AssetId}:{source.PageIndex}:{width}:{height}"
-            : $"paper:{page.Template}:{page.Width:R}:{page.Height:R}:{page.PaperLayout}:{width}:{height}";
+            : $"paper:{page.Template}:{page.Width:R}:{page.Height:R}:{page.PaperLayout}:{Controls.PaperStyle.Of(page)}:{width}:{height}";
         cancellationToken.ThrowIfCancellationRequested();
         lock (_cacheLock)
         {

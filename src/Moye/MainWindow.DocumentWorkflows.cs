@@ -19,6 +19,19 @@ public partial class MainWindow
     {
         _referenceHost = referenceHost;
         Closed += (_, _) => _referencePane?.Dispose();
+        // A narrower window never squeezes the paper below its minimum beside the reference.
+        EditingSurface.SizeChanged += (_, _) => ResizeReference(0);
+    }
+
+    /// <summary>Room the paper keeps beside the reference pane.</summary>
+    private const double PaperBesideReference = 320, ReferenceMinimumWidth = 280;
+
+    private void ResizeReference(double change)
+    {
+        if (_referenceHost is null || !double.IsFinite(_referenceHost.Width)) return;
+        var maximum = Math.Max(ReferenceMinimumWidth, EditingSurface.ActualWidth - PaperBesideReference);
+        var width = Math.Clamp(_referenceHost.Width + change, ReferenceMinimumWidth, maximum);
+        if (Math.Abs(width - _referenceHost.Width) > .5) _referenceHost.Width = width;
     }
 
     private async Task<bool> RunDocumentOperationAsync(string titleKey, Func<CancellationToken, IProgress<DocumentProgress>, Task> operation)
@@ -155,9 +168,17 @@ public partial class MainWindow
             _referencePane = new ReferencePane(ViewModel.Repository, ViewModel.Pdf, () => ViewModel.Document);
             _referencePane.CloseRequested += (_, _) => { _referenceBeforePaperOnly = false; _referenceHost.Visibility = Visibility.Collapsed; PageList.Focus(); };
             _referencePane.ReturnToEditor += (_, _) => { PageList.Focus(); CurrentEditor?.Focus(); };
+            _referencePane.ResizeRequested += (_, change) => ResizeReference(change);
             _referenceHost.Content = _referencePane; _referenceHost.Visibility = Visibility.Visible;
+            ResizeReference(0);
             await _referencePane.InitializeAsync();
         }
-        else _referenceHost.Visibility = _referenceHost.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        else if (_referenceHost.Visibility == Visibility.Visible) _referenceHost.Visibility = Visibility.Collapsed;
+        else
+        {
+            // Reopening shows edits made to the referenced notebook while it was hidden.
+            _referenceHost.Visibility = Visibility.Visible; ResizeReference(0);
+            await _referencePane.RefreshAsync();
+        }
     }
 }

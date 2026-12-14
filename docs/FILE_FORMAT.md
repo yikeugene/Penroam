@@ -1,8 +1,8 @@
 # Penroam notebook formats
 
-## Penroam 1.6.3 format 6
+## Penroam 1.6.3–1.6.4 format 6
 
-Penroam 1.6.3 writes SQLite schema **6** and `.moye` backup format **6** and reads backup formats 1–6. Penroam versions 1.2.0–1.5.4 use schema and format 5 and reject version 6. Upgrading from schema 5 changes only `user_version`. The migration leaves existing page JSON, ink and hashes intact.
+Penroam 1.6.3 and 1.6.4 write SQLite schema **6** and `.moye` backup format **6** and read backup formats 1–6. Penroam versions 1.2.0–1.5.4 use schema and format 5 and reject version 6. Upgrading from schema 5 changes only `user_version`. The migration leaves existing page JSON, ink and hashes intact.
 
 Page JSON adds `paperColor` (a `#RRGGBB` string; null keeps the legacy white paper), `paperSpacing` (ruling, grid and dot spacing in DIP; 0 keeps each template's own spacing, otherwise 8–160) and `paperRotation` (0, 90, 180 or 270). Paper guides are generated for the unrotated paper and turned with it. Dark paper colors draw lighter guides. Page width and height still describe the stored canvas; paper sizes such as A5, B5 and US Letter, in either orientation, are ordinary width/height values and need no extra field. Rotating an ordinary page swaps its width and height and turns ink, text, images, the paper layout and study anchors with it. PDF and practice pages are not rotated.
 

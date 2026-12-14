@@ -609,7 +609,7 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
         if (useCloseButton)
         {
             var close = Descendants<Button>(reference).Single(button => System.Windows.Automation.AutomationProperties.GetName(button) ==
-                Moye.Localization.LocalizationService.Text("Controls.Common.Close"));
+                Moye.Localization.LocalizationService.Text("Controls.Reference.CloseName"));
             close.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, close));
         }
         else Invoke(fixture.Window, "ShowReferenceClick", fixture.Window, new RoutedEventArgs());
@@ -619,6 +619,35 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
         Assert.Equal(Visibility.Collapsed, host.Visibility);
         Assert.Same(reference, host.Content);
         Assert.False(fixture.Model.CanUndo); Assert.False(fixture.Model.Autosave.IsDirty);
+    });
+
+    [Fact]
+    public void ReferenceWidthFollowsItsGripButLeavesRoomForThePaper() => application.Run(() =>
+    {
+        using var fixture = new ShellFixture(1);
+        var host = (ContentControl)fixture.Window.FindName("ReferenceHost");
+        var surface = (FrameworkElement)fixture.Window.FindName("EditingSurface");
+        Invoke(fixture.Window, "ShowReferenceClick", fixture.Window, new RoutedEventArgs()); fixture.Layout();
+        var reference = Assert.IsType<ReferencePane>(host.Content);
+        var grip = Descendants<System.Windows.Controls.Primitives.Thumb>(reference).Single(thumb =>
+            System.Windows.Automation.AutomationProperties.GetName(thumb) == Moye.Localization.LocalizationService.Text("Controls.Reference.Resize"));
+        var start = host.Width;
+        grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(120, 0)); fixture.Layout();
+        Assert.Equal(start + 120, host.Width, 1);
+        grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(5000, 0)); fixture.Layout();
+        Assert.Equal(surface.ActualWidth - 320, host.Width, 1);
+        grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(-5000, 0)); fixture.Layout();
+        Assert.Equal(280, host.Width, 1);
+        Assert.True(grip.Focusable);
+        var refresh = Descendants<Button>(reference).Single(button =>
+            System.Windows.Automation.AutomationProperties.GetName(button) == Moye.Localization.LocalizationService.Text("Controls.Reference.Refresh"));
+        var footer = Assert.IsType<DockPanel>(refresh.Parent);
+        foreach (var button in footer.Children.OfType<Button>())
+        {
+            var bounds = button.TransformToAncestor(footer).TransformBounds(new Rect(button.RenderSize));
+            Assert.True(bounds.Width >= 44 && bounds.Height >= 44 && bounds.Left >= 0 && bounds.Right <= footer.ActualWidth + .5,
+                $"Reference action {button.Content} at {bounds} exceeds {footer.RenderSize}");
+        }
     });
 
     [Fact]

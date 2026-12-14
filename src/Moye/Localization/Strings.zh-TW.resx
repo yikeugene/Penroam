@@ -874,9 +874,6 @@ PDF 與筆記會保持原始大小。</value>
   <data name="Controls.Preset.Tool" xml:space="preserve">
     <value>工具</value>
   </data>
-  <data name="Controls.Reference.Back" xml:space="preserve">
-    <value>返回書寫</value>
-  </data>
   <data name="Controls.Reference.CreateNotebook" xml:space="preserve">
     <value>請先建立筆記本，才能使用參考功能。</value>
   </data>
@@ -886,14 +883,11 @@ PDF 與筆記會保持原始大小。</value>
   <data name="Controls.Reference.Empty" xml:space="preserve">
     <value>沒有可顯示的頁面。</value>
   </data>
-  <data name="Controls.Reference.Fit" xml:space="preserve">
-    <value>符合</value>
-  </data>
   <data name="Controls.Reference.FitName" xml:space="preserve">
     <value>讓參考頁面符合窗格寬度</value>
   </data>
   <data name="Controls.Reference.Hint" xml:space="preserve">
-    <value>唯讀副本 · 保持您的書寫位置不變</value>
+    <value>唯讀副本，不會改動您的筆記。按 Page Up／Page Down 換頁，按 Esc 回到書寫。</value>
   </data>
   <data name="Controls.Reference.LoadNotebookError" xml:space="preserve">
     <value>無法載入此筆記本：{0}</value>
@@ -919,9 +913,6 @@ PDF 與筆記會保持原始大小。</value>
   <data name="Controls.Reference.PageChoice" xml:space="preserve">
     <value>第 {0} 頁{1} · {2}</value>
   </data>
-  <data name="Controls.Reference.PageStatus" xml:space="preserve">
-    <value>第 {0} 頁，共 {1} 頁 · {2:P0} · 唯讀</value>
-  </data>
   <data name="Controls.Reference.Previous" xml:space="preserve">
     <value>上一頁</value>
   </data>
@@ -931,14 +922,8 @@ PDF 與筆記會保持原始大小。</value>
   <data name="Controls.Reference.Title" xml:space="preserve">
     <value>參考</value>
   </data>
-  <data name="Controls.Reference.ZoomIn" xml:space="preserve">
-    <value>+</value>
-  </data>
   <data name="Controls.Reference.ZoomInName" xml:space="preserve">
     <value>放大參考頁面</value>
-  </data>
-  <data name="Controls.Reference.ZoomOut" xml:space="preserve">
-    <value>−</value>
   </data>
   <data name="Controls.Reference.ZoomOutName" xml:space="preserve">
     <value>縮小參考頁面</value>
@@ -5169,5 +5154,38 @@ PDF 與筆記會保持原始大小。</value>
   </data>
   <data name="Controls.Guides.TurnHelp" xml:space="preserve">
     <value>拖曳即可旋轉，接近直角時會對齊。方向鍵每次轉 1°，按住 Shift 為 15°。</value>
+  </data>
+  <data name="Controls.PageManager.ClearSelection" xml:space="preserve">
+    <value>取消全選</value>
+  </data>
+  <data name="Controls.PageManager.ShowSection" xml:space="preserve">
+    <value>顯示</value>
+  </data>
+  <data name="Controls.PageManager.AllSections" xml:space="preserve">
+    <value>所有分區</value>
+  </data>
+  <data name="Controls.PageManager.FilterName" xml:space="preserve">
+    <value>顯示此分區的頁面</value>
+  </data>
+  <data name="Controls.PageManager.MoveSelectedTo" xml:space="preserve">
+    <value>將選取的頁面移至</value>
+  </data>
+  <data name="Controls.Reference.ReadOnly" xml:space="preserve">
+    <value>唯讀</value>
+  </data>
+  <data name="Controls.Reference.CloseName" xml:space="preserve">
+    <value>關閉參考</value>
+  </data>
+  <data name="Controls.Reference.FitWidth" xml:space="preserve">
+    <value>符合寬度</value>
+  </data>
+  <data name="Controls.Reference.ZoomLevel" xml:space="preserve">
+    <value>{0:P0}</value>
+  </data>
+  <data name="Controls.Reference.Resize" xml:space="preserve">
+    <value>調整參考寬度</value>
+  </data>
+  <data name="Controls.Reference.ResizeHelp" xml:space="preserve">
+    <value>拖曳即可調整參考的寬度。使用鍵盤時，按向左或向右鍵。</value>
   </data>
 </root>

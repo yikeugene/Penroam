@@ -874,9 +874,6 @@ Your PDF and notes keep their original size.</value>
   <data name="Controls.Preset.Tool" xml:space="preserve">
     <value>Tool</value>
   </data>
-  <data name="Controls.Reference.Back" xml:space="preserve">
-    <value>Back to writing</value>
-  </data>
   <data name="Controls.Reference.CreateNotebook" xml:space="preserve">
     <value>Create a notebook to use a reference.</value>
   </data>
@@ -886,14 +883,11 @@ Your PDF and notes keep their original size.</value>
   <data name="Controls.Reference.Empty" xml:space="preserve">
     <value>No pages to display.</value>
   </data>
-  <data name="Controls.Reference.Fit" xml:space="preserve">
-    <value>Fit</value>
-  </data>
   <data name="Controls.Reference.FitName" xml:space="preserve">
     <value>Fit reference to pane width</value>
   </data>
   <data name="Controls.Reference.Hint" xml:space="preserve">
-    <value>Read-only copy · your writing stays in place</value>
+    <value>Read-only copy · your notes stay unchanged. Page Up and Page Down turn pages; Esc returns to writing.</value>
   </data>
   <data name="Controls.Reference.LoadNotebookError" xml:space="preserve">
     <value>Unable to load this notebook: {0}</value>
@@ -908,7 +902,7 @@ Your PDF and notes keep their original size.</value>
     <value>Loading page…</value>
   </data>
   <data name="Controls.Reference.Next" xml:space="preserve">
-    <value>Next</value>
+    <value>Next page</value>
   </data>
   <data name="Controls.Reference.Notebook" xml:space="preserve">
     <value>Reference notebook</value>
@@ -919,11 +913,8 @@ Your PDF and notes keep their original size.</value>
   <data name="Controls.Reference.PageChoice" xml:space="preserve">
     <value>Page {0}{1} · {2}</value>
   </data>
-  <data name="Controls.Reference.PageStatus" xml:space="preserve">
-    <value>Page {0} of {1} · {2:P0} · Read only</value>
-  </data>
   <data name="Controls.Reference.Previous" xml:space="preserve">
-    <value>Previous</value>
+    <value>Previous page</value>
   </data>
   <data name="Controls.Reference.Refresh" xml:space="preserve">
     <value>Refresh</value>
@@ -931,14 +922,8 @@ Your PDF and notes keep their original size.</value>
   <data name="Controls.Reference.Title" xml:space="preserve">
     <value>Reference</value>
   </data>
-  <data name="Controls.Reference.ZoomIn" xml:space="preserve">
-    <value>+</value>
-  </data>
   <data name="Controls.Reference.ZoomInName" xml:space="preserve">
     <value>Zoom reference in</value>
-  </data>
-  <data name="Controls.Reference.ZoomOut" xml:space="preserve">
-    <value>−</value>
   </data>
   <data name="Controls.Reference.ZoomOutName" xml:space="preserve">
     <value>Zoom reference out</value>
@@ -5169,5 +5154,38 @@ Drag to reorder. Use Manage pens to edit or hide.</value>
   </data>
   <data name="Controls.Guides.TurnHelp" xml:space="preserve">
     <value>Drag to turn; it snaps near right angles. Arrow keys turn by 1°, or 15° with Shift.</value>
+  </data>
+  <data name="Controls.PageManager.ClearSelection" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="Controls.PageManager.ShowSection" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Controls.PageManager.AllSections" xml:space="preserve">
+    <value>All sections</value>
+  </data>
+  <data name="Controls.PageManager.FilterName" xml:space="preserve">
+    <value>Show pages from section</value>
+  </data>
+  <data name="Controls.PageManager.MoveSelectedTo" xml:space="preserve">
+    <value>Move selected pages to</value>
+  </data>
+  <data name="Controls.Reference.ReadOnly" xml:space="preserve">
+    <value>Read only</value>
+  </data>
+  <data name="Controls.Reference.CloseName" xml:space="preserve">
+    <value>Close reference</value>
+  </data>
+  <data name="Controls.Reference.FitWidth" xml:space="preserve">
+    <value>Fit width</value>
+  </data>
+  <data name="Controls.Reference.ZoomLevel" xml:space="preserve">
+    <value>{0:P0}</value>
+  </data>
+  <data name="Controls.Reference.Resize" xml:space="preserve">
+    <value>Resize reference</value>
+  </data>
+  <data name="Controls.Reference.ResizeHelp" xml:space="preserve">
+    <value>Drag to make the reference wider or narrower. With the keyboard, use the Left and Right arrow keys.</value>
   </data>
 </root>
