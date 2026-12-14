@@ -452,7 +452,7 @@ PDF 與筆記會保持原始大小。</value>
     <value>紙張範本</value>
   </data>
   <data name="Controls.Notebook.PaperHint" xml:space="preserve">
-    <value>選擇起始頁面。每一頁都可以使用不同的 A4 範本。</value>
+    <value>選擇起始頁面。每一頁都可以使用不同的尺寸和範本。</value>
   </data>
   <data name="Controls.Notebook.Title" xml:space="preserve">
     <value>新增筆記本</value>
@@ -1347,7 +1347,7 @@ PDF 與筆記會保持原始大小。</value>
     <value>新增頁面</value>
   </data>
   <data name="Core.AddPaperHint" xml:space="preserve">
-    <value>A4 紙張 · 插入目前頁面之後。</value>
+    <value>插入目前頁面之後。</value>
   </data>
   <data name="Core.AlreadyOpen" xml:space="preserve">
     <value>Penroam 已開啟。請使用現有視窗。</value>
@@ -3701,7 +3701,7 @@ PDF 與筆記會保持原始大小。</value>
     <value>新增頁面…</value>
   </data>
   <data name="Features.Command.add-page.Detail" xml:space="preserve">
-    <value>選擇空白、橫線、方格、點陣、康乃爾、座標或會議紙張，在目前頁面後插入 A4 頁面。</value>
+    <value>選擇空白、橫線、方格、點陣、康乃爾、座標或會議紙張，設定尺寸與方向後，插入目前頁面之後。</value>
   </data>
   <data name="Features.Command.page-actions.Name" xml:space="preserve">
     <value>頁面操作</value>
@@ -4010,10 +4010,10 @@ PDF 與筆記會保持原始大小。</value>
     <value>只隱藏一般工具列的常用筆。仍可用數字鍵或管理筆選取常用筆。</value>
   </data>
   <data name="Features.Command.focus-docking.Name" xml:space="preserve">
-    <value>專注工具停駐左側／右側</value>
+    <value>浮動工具列位置</value>
   </data>
   <data name="Features.Command.focus-docking.Detail" xml:space="preserve">
-    <value>選擇專注模式浮動工具列的位置；書寫及參考內容會避開工具列。</value>
+    <value>選擇全螢幕及只顯示紙張時浮動工具列所在的畫面邊緣。</value>
   </data>
   <data name="Features.Command.pen.Name" xml:space="preserve">
     <value>筆</value>
@@ -4325,7 +4325,7 @@ PDF 與筆記會保持原始大小。</value>
     <value>平移、縮放與筆輸入</value>
   </data>
   <data name="Features.Command.pan-touch-help.Detail" xml:space="preserve">
-    <value>按住空白鍵並以滑鼠左鍵拖曳可暫時平移。單指慣性捲動，雙指平移及縮放。手指導覽而不繪畫；筆接觸時暫停導覽。相容筆尾橡皮擦會使用所選模式。壓力及防誤觸效果取決於硬體和驅動程式。</value>
+    <value>按住空白鍵並以滑鼠左鍵拖曳可暫時平移。單指慣性捲動，雙指平移及縮放。單指點兩下回到符合寬度；雙指點按復原，三指點按重做。手指導覽而不繪畫；筆接觸時暫停導覽。相容筆尾橡皮擦會使用所選模式。壓力及防誤觸效果取決於硬體和驅動程式。</value>
   </data>
   <data name="Features.Command.typing-help.Name" xml:space="preserve">
     <value>自由輸入、清單與輸入法</value>
@@ -4770,5 +4770,404 @@ PDF 與筆記會保持原始大小。</value>
   </data>
   <data name="Controls.Preset.BehaviourGroup" xml:space="preserve">
     <value>書寫行為</value>
+  </data>
+  <data name="Shell.TouchUndo" xml:space="preserve">
+    <value>已復原</value>
+  </data>
+  <data name="Shell.TouchRedo" xml:space="preserve">
+    <value>已重做</value>
+  </data>
+  <data name="Shell.MoveToolbar" xml:space="preserve">
+    <value>移動工具列</value>
+  </data>
+  <data name="Shell.MoveToolbarHint" xml:space="preserve">
+    <value>拖曳可把工具列停靠到任一邊；點按可移到下一邊</value>
+  </data>
+  <data name="Shell.MoreFloatingTools" xml:space="preserve">
+    <value>更多工具</value>
+  </data>
+  <data name="Shell.MoreFloatingToolsHint" xml:space="preserve">
+    <value>顯示或隱藏頁面、檢視及版面動作</value>
+  </data>
+  <data name="Controls.Workspace.TouchTapUndo" xml:space="preserve">
+    <value>雙指點按復原，三指點按重做</value>
+  </data>
+  <data name="Controls.Workspace.Tablet" xml:space="preserve">
+    <value>平板與全螢幕</value>
+  </data>
+  <data name="Controls.Workspace.TabletHint" xml:space="preserve">
+    <value>全螢幕及只顯示紙張時，紙張會佔滿畫面，工具浮在紙張上方。</value>
+  </data>
+  <data name="Controls.Workspace.FollowTablet" xml:space="preserve">
+    <value>鍵盤摺起或拆下時自動切換至全螢幕</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarPosition" xml:space="preserve">
+    <value>浮動工具列位置</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarPositionHint" xml:space="preserve">
+    <value>也可以拖曳工具列的把手到畫面任一邊。</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarTop" xml:space="preserve">
+    <value>上方</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarBottom" xml:space="preserve">
+    <value>下方</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarLeft" xml:space="preserve">
+    <value>左側</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarRight" xml:space="preserve">
+    <value>右側</value>
+  </data>
+  <data name="Shell.FavoriteColors" xml:space="preserve">
+    <value>常用顏色</value>
+  </data>
+  <data name="Shell.RecentColors" xml:space="preserve">
+    <value>最近使用的顏色</value>
+  </data>
+  <data name="Shell.AddFavoriteColor" xml:space="preserve">
+    <value>將目前顏色加入常用</value>
+  </data>
+  <data name="Shell.FavoriteColorName" xml:space="preserve">
+    <value>常用顏色 {0}</value>
+  </data>
+  <data name="Shell.RecentColorName" xml:space="preserve">
+    <value>最近顏色 {0}</value>
+  </data>
+  <data name="Shell.RemoveFavoriteColor" xml:space="preserve">
+    <value>從常用移除</value>
+  </data>
+  <data name="Controls.PaperOptions.Size" xml:space="preserve">
+    <value>尺寸</value>
+  </data>
+  <data name="Controls.PaperOptions.Orientation" xml:space="preserve">
+    <value>方向</value>
+  </data>
+  <data name="Controls.PaperOptions.Portrait" xml:space="preserve">
+    <value>直向</value>
+  </data>
+  <data name="Controls.PaperOptions.Landscape" xml:space="preserve">
+    <value>橫向</value>
+  </data>
+  <data name="Controls.PaperOptions.Color" xml:space="preserve">
+    <value>紙張顏色</value>
+  </data>
+  <data name="Controls.PaperOptions.Spacing" xml:space="preserve">
+    <value>行距與格距</value>
+  </data>
+  <data name="Controls.PaperOptions.DefaultSpacing" xml:space="preserve">
+    <value>範本預設</value>
+  </data>
+  <data name="Controls.PaperOptions.SpacingValue" xml:space="preserve">
+    <value>{0} 公釐</value>
+  </data>
+  <data name="Controls.PaperOptions.SizeLocked" xml:space="preserve">
+    <value>只有空白頁可以改尺寸和方向。要轉向有內容的頁面，請使用「旋轉頁面」。</value>
+  </data>
+  <data name="Controls.PaperOptions.CustomSize" xml:space="preserve">
+    <value>目前尺寸（{0} × {1} 公釐）</value>
+  </data>
+  <data name="Controls.PaperOptions.A4" xml:space="preserve">
+    <value>A4（210 × 297 公釐）</value>
+  </data>
+  <data name="Controls.PaperOptions.A5" xml:space="preserve">
+    <value>A5（148 × 210 公釐）</value>
+  </data>
+  <data name="Controls.PaperOptions.B5" xml:space="preserve">
+    <value>B5（176 × 250 公釐）</value>
+  </data>
+  <data name="Controls.PaperOptions.Letter" xml:space="preserve">
+    <value>Letter（8.5 × 11 吋）</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.White" xml:space="preserve">
+    <value>白色</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Ivory" xml:space="preserve">
+    <value>米白</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Green" xml:space="preserve">
+    <value>淡綠</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Gray" xml:space="preserve">
+    <value>淺灰</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Slate" xml:space="preserve">
+    <value>石板灰</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Controls.PaperOptions.ColorAccessible" xml:space="preserve">
+    <value>紙張顏色：{0}</value>
+  </data>
+  <data name="Shell.ApplyPaperToSection" xml:space="preserve">
+    <value>套用到此分類的所有頁面</value>
+  </data>
+  <data name="Shell.Shapes" xml:space="preserve">
+    <value>形狀</value>
+  </data>
+  <data name="Shell.ShapeHint" xml:space="preserve">
+    <value>形狀（S）：拖曳即可畫直線、箭頭、矩形、橢圓或三角形。再按一次可選擇形狀與繪圖輔助工具。</value>
+  </data>
+  <data name="Shell.ShapeLine" xml:space="preserve">
+    <value>直線</value>
+  </data>
+  <data name="Shell.ShapeArrow" xml:space="preserve">
+    <value>箭頭</value>
+  </data>
+  <data name="Shell.ShapeRectangle" xml:space="preserve">
+    <value>矩形</value>
+  </data>
+  <data name="Shell.ShapeEllipse" xml:space="preserve">
+    <value>橢圓</value>
+  </data>
+  <data name="Shell.ShapeTriangle" xml:space="preserve">
+    <value>三角形</value>
+  </data>
+  <data name="Shell.ShapeDragHint" xml:space="preserve">
+    <value>在頁面上拖曳。按住 Shift 可畫正方形、正圓和 45° 線。形狀使用目前的筆色與粗細。</value>
+  </data>
+  <data name="Shell.DrawingGuides" xml:space="preserve">
+    <value>繪圖輔助</value>
+  </data>
+  <data name="Shell.Ruler" xml:space="preserve">
+    <value>直尺</value>
+  </data>
+  <data name="Shell.RulerHint" xml:space="preserve">
+    <value>在頁面上顯示直尺。沿著尺邊開始的筆畫會貼齊尺邊。拖曳直尺可移動，拖曳圓形把手可旋轉。</value>
+  </data>
+  <data name="Shell.Protractor" xml:space="preserve">
+    <value>量角器</value>
+  </data>
+  <data name="Shell.ProtractorHint" xml:space="preserve">
+    <value>在頁面上顯示量角器。從圓心開始的筆畫會對齊整數角度；沿著弧線開始的筆畫會貼齊弧線。</value>
+  </data>
+  <data name="Shell.GuideHint" xml:space="preserve">
+    <value>輔助工具只幫助繪圖，不會存入筆記本，也不會匯出。</value>
+  </data>
+  <data name="Shell.ScribbleErase" xml:space="preserve">
+    <value>塗抹擦除</value>
+  </data>
+  <data name="Shell.ScribbleEraseHint" xml:space="preserve">
+    <value>使用筆時，在筆跡上來回塗抹即可擦除。</value>
+  </data>
+  <data name="Shell.CircleSelect" xml:space="preserve">
+    <value>圈選</value>
+  </data>
+  <data name="Shell.CircleSelectHint" xml:space="preserve">
+    <value>使用筆時，在內容外畫一個圈，再點一下圈內即可選取。</value>
+  </data>
+  <data name="Core.ToolShape" xml:space="preserve">
+    <value>形狀 · 拖曳繪製／Shift 畫正方形與正圓  ·  單指平移 · 雙指縮放</value>
+  </data>
+  <data name="Controls.Selection.Bar" xml:space="preserve">
+    <value>選取動作</value>
+  </data>
+  <data name="Controls.Selection.Rotate" xml:space="preserve">
+    <value>旋轉：繞著選取範圍拖曳</value>
+  </data>
+  <data name="Controls.Selection.RotateHelp" xml:space="preserve">
+    <value>拖曳即可旋轉選取範圍。接近直角時會自動對齊；按住 Shift 以 15° 為一級旋轉。</value>
+  </data>
+  <data name="Controls.Selection.RotateLeft" xml:space="preserve">
+    <value>向左旋轉 90°</value>
+  </data>
+  <data name="Controls.Selection.RotateRight" xml:space="preserve">
+    <value>向右旋轉 90°</value>
+  </data>
+  <data name="Controls.Selection.Group" xml:space="preserve">
+    <value>組成群組</value>
+  </data>
+  <data name="Controls.Selection.Ungroup" xml:space="preserve">
+    <value>取消群組</value>
+  </data>
+  <data name="Controls.Selection.Crop" xml:space="preserve">
+    <value>裁切圖片</value>
+  </data>
+  <data name="Controls.Selection.Lock" xml:space="preserve">
+    <value>鎖定圖片位置</value>
+  </data>
+  <data name="Controls.Selection.Unlock" xml:space="preserve">
+    <value>解除鎖定圖片</value>
+  </data>
+  <data name="Controls.Selection.Duplicate" xml:space="preserve">
+    <value>再製</value>
+  </data>
+  <data name="Controls.Selection.Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Controls.Crop.Title" xml:space="preserve">
+    <value>裁切圖片</value>
+  </data>
+  <data name="Controls.Crop.Subtitle" xml:space="preserve">
+    <value>拖曳四角選擇要顯示的部分。原始圖片會保留，之後仍可重新裁切。</value>
+  </data>
+  <data name="Controls.Crop.Reset" xml:space="preserve">
+    <value>顯示完整圖片</value>
+  </data>
+  <data name="Controls.Crop.Apply" xml:space="preserve">
+    <value>裁切</value>
+  </data>
+  <data name="Controls.Crop.Area" xml:space="preserve">
+    <value>裁切範圍</value>
+  </data>
+  <data name="Controls.Crop.AreaHint" xml:space="preserve">
+    <value>拖曳可移動裁切範圍。方向鍵也可移動；按住 Shift 移動較多。</value>
+  </data>
+  <data name="Controls.Crop.CornerHint" xml:space="preserve">
+    <value>拖曳可調整裁切大小。方向鍵可移動此角；按住 Shift 移動較多。</value>
+  </data>
+  <data name="Controls.Crop.TopLeft" xml:space="preserve">
+    <value>裁切左上角</value>
+  </data>
+  <data name="Controls.Crop.TopRight" xml:space="preserve">
+    <value>裁切右上角</value>
+  </data>
+  <data name="Controls.Crop.BottomRight" xml:space="preserve">
+    <value>裁切右下角</value>
+  </data>
+  <data name="Controls.Crop.BottomLeft" xml:space="preserve">
+    <value>裁切左下角</value>
+  </data>
+  <data name="Shell.OpeningImage" xml:space="preserve">
+    <value>正在開啟圖片…</value>
+  </data>
+  <data name="Shell.ImageCropped" xml:space="preserve">
+    <value>已裁切圖片，原始圖片仍保留。</value>
+  </data>
+  <data name="Shell.ImagesLocked" xml:space="preserve">
+    <value>已鎖定圖片。在「選取」或「套索」工具下按圖片上的鎖頭即可解除。</value>
+  </data>
+  <data name="Shell.ImagesUnlocked" xml:space="preserve">
+    <value>已解除此頁所有圖片的鎖定。</value>
+  </data>
+  <data name="Features.Command.shape.Name" xml:space="preserve">
+    <value>形狀</value>
+  </data>
+  <data name="Features.Command.shape.Detail" xml:space="preserve">
+    <value>以目前的筆色與粗細畫直線、箭頭、矩形、橢圓與三角形。</value>
+  </data>
+  <data name="Features.Command.ruler.Name" xml:space="preserve">
+    <value>直尺</value>
+  </data>
+  <data name="Features.Command.ruler.Detail" xml:space="preserve">
+    <value>顯示或隱藏直尺。沿著尺邊開始的筆或螢光筆筆畫會貼齊尺邊。</value>
+  </data>
+  <data name="Features.Command.protractor.Name" xml:space="preserve">
+    <value>量角器</value>
+  </data>
+  <data name="Features.Command.protractor.Detail" xml:space="preserve">
+    <value>顯示或隱藏量角器，用來畫角度與弧線。</value>
+  </data>
+  <data name="Features.Command.scribble-erase.Name" xml:space="preserve">
+    <value>塗抹擦除</value>
+  </data>
+  <data name="Features.Command.scribble-erase.Detail" xml:space="preserve">
+    <value>開啟以筆在筆跡上來回塗抹來擦除。</value>
+  </data>
+  <data name="Features.Command.circle-select.Name" xml:space="preserve">
+    <value>圈選</value>
+  </data>
+  <data name="Features.Command.circle-select.Detail" xml:space="preserve">
+    <value>開啟以筆圈住內容、再點一下圈內來選取。</value>
+  </data>
+  <data name="Features.Command.rotate-page-right.Name" xml:space="preserve">
+    <value>頁面向右旋轉</value>
+  </data>
+  <data name="Features.Command.rotate-page-right.Detail" xml:space="preserve">
+    <value>將頁面與其內容順時針旋轉 90°。</value>
+  </data>
+  <data name="Features.Command.rotate-page-left.Name" xml:space="preserve">
+    <value>頁面向左旋轉</value>
+  </data>
+  <data name="Features.Command.rotate-page-left.Detail" xml:space="preserve">
+    <value>將頁面與其內容逆時針旋轉 90°。</value>
+  </data>
+  <data name="Features.Command.rotate-selection-left.Name" xml:space="preserve">
+    <value>選取範圍向左旋轉</value>
+  </data>
+  <data name="Features.Command.rotate-selection-left.Detail" xml:space="preserve">
+    <value>將選取的筆跡、文字與圖片逆時針旋轉 90°。</value>
+  </data>
+  <data name="Features.Command.rotate-selection-right.Name" xml:space="preserve">
+    <value>選取範圍向右旋轉</value>
+  </data>
+  <data name="Features.Command.rotate-selection-right.Detail" xml:space="preserve">
+    <value>將選取的筆跡、文字與圖片順時針旋轉 90°。拖曳旋轉按鈕可自由旋轉。</value>
+  </data>
+  <data name="Features.Command.group-selection.Name" xml:space="preserve">
+    <value>組成群組</value>
+  </data>
+  <data name="Features.Command.group-selection.Detail" xml:space="preserve">
+    <value>將選取內容組成群組，套索會一起選取與移動。</value>
+  </data>
+  <data name="Features.Command.ungroup-selection.Name" xml:space="preserve">
+    <value>取消群組</value>
+  </data>
+  <data name="Features.Command.ungroup-selection.Detail" xml:space="preserve">
+    <value>將選取的群組拆回個別項目。</value>
+  </data>
+  <data name="Features.Command.crop-image.Name" xml:space="preserve">
+    <value>裁切圖片</value>
+  </data>
+  <data name="Features.Command.crop-image.Detail" xml:space="preserve">
+    <value>只顯示所選圖片的一部分，原始圖片會保留。</value>
+  </data>
+  <data name="Features.Command.lock-image.Name" xml:space="preserve">
+    <value>鎖定圖片</value>
+  </data>
+  <data name="Features.Command.lock-image.Detail" xml:space="preserve">
+    <value>固定所選圖片的位置，在上面書寫時不會移動它們。</value>
+  </data>
+  <data name="Features.Command.unlock-images.Name" xml:space="preserve">
+    <value>解除鎖定圖片</value>
+  </data>
+  <data name="Features.Command.unlock-images.Detail" xml:space="preserve">
+    <value>解除此頁所有已鎖定的圖片。</value>
+  </data>
+  <data name="Features.PDFAndPracticePagesKeepTheirOrientation" xml:space="preserve">
+    <value>PDF 與練習頁面會保持原本的方向。</value>
+  </data>
+  <data name="Features.SelectTwoOrMoreItemsToGroup" xml:space="preserve">
+    <value>請選取兩個以上、尚未成為同一群組的項目。</value>
+  </data>
+  <data name="Features.SelectAGroupFirst" xml:space="preserve">
+    <value>請先選取一個群組。</value>
+  </data>
+  <data name="Features.SelectOneImageFirst" xml:space="preserve">
+    <value>請先選取一張圖片。</value>
+  </data>
+  <data name="Features.NoLockedImagesOnThisPage" xml:space="preserve">
+    <value>此頁沒有已鎖定的圖片。</value>
+  </data>
+  <data name="Shell.RotatePageRight" xml:space="preserve">
+    <value>頁面向右旋轉</value>
+  </data>
+  <data name="Shell.RotatePageLeft" xml:space="preserve">
+    <value>頁面向左旋轉</value>
+  </data>
+  <data name="Shell.PageRotatedRight" xml:space="preserve">
+    <value>已將頁面向右旋轉。</value>
+  </data>
+  <data name="Shell.PageRotatedLeft" xml:space="preserve">
+    <value>已將頁面向左旋轉。</value>
+  </data>
+  <data name="Controls.Guides.MoveRuler" xml:space="preserve">
+    <value>移動直尺</value>
+  </data>
+  <data name="Controls.Guides.TurnRuler" xml:space="preserve">
+    <value>旋轉直尺</value>
+  </data>
+  <data name="Controls.Guides.MoveProtractor" xml:space="preserve">
+    <value>移動量角器</value>
+  </data>
+  <data name="Controls.Guides.TurnProtractor" xml:space="preserve">
+    <value>旋轉量角器</value>
+  </data>
+  <data name="Controls.Guides.MoveHelp" xml:space="preserve">
+    <value>拖曳即可移動。方向鍵也可移動；按住 Shift 移動較多。</value>
+  </data>
+  <data name="Controls.Guides.TurnHelp" xml:space="preserve">
+    <value>拖曳即可旋轉，接近直角時會對齊。方向鍵每次轉 1°，按住 Shift 為 15°。</value>
   </data>
 </root>

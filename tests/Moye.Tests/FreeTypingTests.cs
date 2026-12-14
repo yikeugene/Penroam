@@ -28,7 +28,8 @@ public sealed class FreeTypingTests
             Assert.All(Descendants<Thumb>(editor), thumb => Assert.Equal(Visibility.Collapsed, thumb.Visibility));
             Assert.Equal(new Thickness(0), Assert.Single(Descendants<TextBox>(editor)).BorderThickness);
             editor.SetTool(InkTool.Select, Colors.Black, 3);
-            Assert.Equal(2, Descendants<Thumb>(editor).Count(thumb => thumb.Visibility == Visibility.Visible));
+            // The frame's own move and resize handles; the selection bar adds its rotate handle.
+            Assert.Equal(2, Descendants<Thumb>(editor).Count(thumb => thumb.Visibility == Visibility.Visible && thumb.Parent is NoteItemFrame));
             editor.SetTool(InkTool.Text, Colors.Black, 3);
             Assert.All(Descendants<Thumb>(editor), thumb => Assert.Equal(Visibility.Collapsed, thumb.Visibility));
             var boxed = editor.AddTextAt(new Point(90, 240), "Explicit text box");

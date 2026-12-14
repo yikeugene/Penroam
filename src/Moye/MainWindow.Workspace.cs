@@ -143,7 +143,6 @@ public partial class MainWindow
         _touchNavigation.RequireTwoFingers = _workspace.TwoFingerNavigationOnly;
         _touchNavigation.ZoomLocked = _workspace.LockZoom;
         FavouriteToolbar.Visibility = _workspace.CompactToolbar ? Visibility.Collapsed : Visibility.Visible;
-        FocusToolbar.HorizontalAlignment = _workspace.FocusToolsOnRight ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         UpdateWorkspaceLabels();
         UpdateTextToolbar(); RefreshFocusPresets(); RefreshContinueButton(); ApplyFocusChrome();
     }

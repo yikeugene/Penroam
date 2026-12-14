@@ -315,6 +315,54 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RecordChange(true, SelectedSection.Id, page.Id);
     }
 
+    public void AddPage(PaperSetup setup)
+    {
+        if (Document is null || SelectedSection is null || !IsValidSize(setup)) return;
+        var page = new NotePage { SectionId = SelectedSection.Id, Width = setup.Width, Height = setup.Height };
+        ApplyPaperStyle(page, setup);
+        Document.Pages.Insert(InsertionIndex(SelectedSection.Id, SelectedPage?.Page.Id), page);
+        RecordChange(true, SelectedSection.Id, page.Id);
+    }
+
+    /// <summary>
+    /// Applies paper to the selected page, or to every ordinary page in its section. Only a blank
+    /// selected page changes size: content keeps its page coordinates and is never cut off.
+    /// </summary>
+    public void ApplyPaper(PaperSetup setup, bool wholeSection)
+    {
+        if (Document is null || SelectedPage is null) return;
+        var selected = SelectedPage.Page;
+        var targets = wholeSection ? Document.Pages.Where(page => page.SectionId == selected.SectionId).ToArray() : [selected];
+        var changed = false;
+        foreach (var page in targets.Where(page => page.Pdf is null))
+        {
+            var before = PaperSetup.From(page);
+            ApplyPaperStyle(page, setup);
+            if (ReferenceEquals(page, selected) && IsValidSize(setup) && PaperSizes.CanResize(page)) { page.Width = setup.Width; page.Height = setup.Height; }
+            changed |= PaperSetup.From(page) != before;
+        }
+        if (changed) RecordChange(true, selected.SectionId, selected.Id);
+    }
+
+    /// <summary>Turns the selected ordinary page a quarter turn as one undoable edit.</summary>
+    public bool RotatePage(bool clockwise)
+    {
+        if (Document is null || SelectedPage?.Page is not { } page || !PageRotation.CanRotate(page)) return false;
+        PageRotation.Rotate(page, clockwise);
+        RecordChange(true, page.SectionId, page.Id);
+        return true;
+    }
+
+    private static void ApplyPaperStyle(NotePage page, PaperSetup setup)
+    {
+        page.Template = Enum.IsDefined(setup.Template) ? setup.Template : PaperTemplate.Plain;
+        page.PaperColor = NotebookAppearance.IsValidColor(setup.StoredColor) ? setup.StoredColor : null;
+        page.PaperSpacing = double.IsFinite(setup.Spacing) && setup.Spacing is >= PageAppearance.MinimumSpacing and <= PageAppearance.MaximumSpacing ? setup.Spacing : 0;
+    }
+
+    private static bool IsValidSize(PaperSetup setup) =>
+        double.IsFinite(setup.Width) && double.IsFinite(setup.Height) && setup.Width is >= 96 and <= 19200 && setup.Height is >= 96 and <= 19200;
+
     public void DuplicatePage()
     {
         if (Document is null || SelectedPage is null) return;

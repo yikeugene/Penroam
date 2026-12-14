@@ -1,3 +1,4 @@
+using L = Moye.Localization.LocalizationService;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,13 +14,17 @@ public partial class MainWindow
     private readonly TouchNavigationSession _touchNavigation = new();
     private readonly PenInputGuard _penInput = new();
     private readonly HashSet<int> _releasedTouchMouse = [];
+    private readonly TouchTapRecognizer _touchTaps = new();
+    private enum PanAxis { Undecided, Free, Horizontal, Vertical }
+    private PanAxis _panAxis;
+    private Vector _panTravel;
     private Point _requestedTouchOffset;
     private bool _touchRendering, _applyingTouchFrame;
     private bool _touchScrollPending;
     private TimeSpan _lastTouchFrame = TimeSpan.MinValue;
     private long _viewportQuietAfter;
     private bool DeferViewportBackgroundWork => _touchNavigation.Count > 0 || _touchNavigation.IsInertiaActive ||
-        _touchNavigation.HasPendingFrame || _mousePanning || Environment.TickCount64 < _viewportQuietAfter;
+        _touchNavigation.HasPendingFrame || _mousePanning || ViewportMotionActive || Environment.TickCount64 < _viewportQuietAfter;
     private static double TouchTime => Stopwatch.GetTimestamp() * (1000d / Stopwatch.Frequency);
 
     private void InitializeTouchNavigation()
@@ -158,8 +163,11 @@ public partial class MainWindow
         _blockedTouches.Remove(e.TouchDevice.Id);
         if (!e.TouchDevice.Capture(Viewport)) return;
         _touches[e.TouchDevice.Id] = e.TouchDevice;
-        _touchNavigation.BeginContact(e.TouchDevice.Id, e.GetTouchPoint(Viewport).Position, TouchTime,
+        var position = e.GetTouchPoint(Viewport).Position;
+        _touchNavigation.BeginContact(e.TouchDevice.Id, position, TouchTime,
             minimumPanDistance: HasInputAncestor<PageEditor>(source) ? 0 : 12);
+        _touchTaps.Down(e.TouchDevice.Id, position, TouchTime);
+        ResetPanAxis();
         _viewportQuietAfter = Environment.TickCount64 + 180;
     }
 
@@ -182,7 +190,9 @@ public partial class MainWindow
         if (!_touches.ContainsKey(e.TouchDevice.Id)) return;
         e.Handled = true;
         if (AnyPenDown) { ClearTouches(true); return; }
-        _touchNavigation.MoveContact(e.TouchDevice.Id, e.GetTouchPoint(Viewport).Position, TouchTime);
+        var position = e.GetTouchPoint(Viewport).Position;
+        _touchNavigation.MoveContact(e.TouchDevice.Id, position, TouchTime);
+        _touchTaps.Move(e.TouchDevice.Id, position);
         RequestTouchFrame();
     }
 
@@ -192,13 +202,25 @@ public partial class MainWindow
         if (!_touches.ContainsKey(e.TouchDevice.Id)) return;
         e.Handled = true;
         var now = TouchTime;
-        _touchNavigation.MoveContact(e.TouchDevice.Id, e.GetTouchPoint(Viewport).Position, now);
+        var position = e.GetTouchPoint(Viewport).Position;
+        _touchNavigation.MoveContact(e.TouchDevice.Id, position, now);
         ApplyTouchFrame(now); // Include the last position even without a final Move packet.
-        _touchNavigation.EndContact(e.TouchDevice.Id, now);
+        // A pinch or a stretched edge settles in place rather than flinging.
+        _touchNavigation.EndContact(e.TouchDevice.Id, now, allowInertia: !_pinchPreview && _overscrollRaw == default);
+        if (_touchNavigation.IsInertiaActive && _panAxis is PanAxis.Horizontal or PanAxis.Vertical)
+            _touchNavigation.StopInertiaAxes(_panAxis == PanAxis.Vertical, _panAxis == PanAxis.Horizontal);
         _touches.Remove(e.TouchDevice.Id);
         if (e.TouchDevice.Captured == Viewport) e.TouchDevice.Capture(null);
+        var tap = _touchTaps.Up(e.TouchDevice.Id, position, now);
+        ResetPanAxis();
+        if (_touches.Count == 0)
+        {
+            if (_pinchPreview) CommitPinchPreview(settle: true);
+            else StartSpringBack();
+        }
         if (_touchNavigation.IsInertiaActive) RequestTouchFrame();
         else FinishTouchFrameWork();
+        if (tap != TouchTapKind.None) HandleTouchTap(tap, position);
     }
 
     private void ViewportLostTouch(object sender, TouchEventArgs e)
@@ -237,22 +259,28 @@ public partial class MainWindow
         _applyingTouchFrame = true;
         try
         {
+            // A pinch moves a cached picture of the pages until the fingers lift;
+            // one real zoom then replaces it (see MainWindow.ViewportMotion).
+            if (_pinchPreview || (Math.Abs(frame.Scale - 1) > .000001 && !_workspace.LockZoom))
+            {
+                BeginPinchPreview();
+                ApplyPinchFrame(frame);
+                _viewportQuietAfter = Environment.TickCount64 + 180;
+                return;
+            }
             // Virtualization can reconcile estimated extents as mixed-size PDF
             // pages appear. Rebase only after ScrollChanged acknowledges layout.
             if (!_touchScrollPending) _requestedTouchOffset = new Point(scroll.HorizontalOffset, scroll.VerticalOffset);
-            if (Math.Abs(frame.Scale - 1) > .000001)
-            {
-                // Reconcile the preceding frame, then preserve the paper point
-                // under the OLD centroid before moving it to the new centroid.
-                PageList.UpdateLayout();
-                ChangeZoom(ViewModel.Zoom * frame.Scale, frame.PreviousCenter);
-                _requestedTouchOffset = new Point(scroll.HorizontalOffset, scroll.VerticalOffset);
-            }
-            var desired = _requestedTouchOffset + frame.ScrollDelta;
+            var delta = LockPanAxis(frame.ScrollDelta, frame.IsInertial);
+            var desired = _requestedTouchOffset + delta;
             var next = new Point(Math.Clamp(desired.X, 0, scroll.ScrollableWidth), Math.Clamp(desired.Y, 0, scroll.ScrollableHeight));
+            if (!frame.IsInertial && _touchNavigation.Count > 0) next = ApplyElasticDrag(scroll, delta);
             if (frame.IsInertial)
-                _touchNavigation.StopInertiaAxes(next.X != desired.X || scroll.ScrollableWidth <= 0,
-                    next.Y != desired.Y || scroll.ScrollableHeight <= 0);
+            {
+                bool clippedX = next.X != desired.X, clippedY = next.Y != desired.Y;
+                _touchNavigation.StopInertiaAxes(clippedX || scroll.ScrollableWidth <= 0, clippedY || scroll.ScrollableHeight <= 0);
+                if ((clippedX && scroll.ScrollableWidth > 0) || clippedY) StartEdgeBounce(delta, clippedX && scroll.ScrollableWidth > 0, clippedY);
+            }
             // Keep the requested value between render callbacks: ScrollTo*
             // queues commands and actual offsets can still be one layout behind.
             _requestedTouchOffset = next;
@@ -262,6 +290,50 @@ public partial class MainWindow
             _viewportQuietAfter = Environment.TickCount64 + 180;
         }
         finally { _applyingTouchFrame = false; }
+    }
+
+    private void ResetPanAxis() { _panAxis = PanAxis.Undecided; _panTravel = default; }
+
+    /// <summary>
+    /// A drag that starts clearly vertical (or horizontal) stays on that axis, so a zoomed-in
+    /// page scrolls straight instead of drifting sideways. Diagonal starts move freely.
+    /// </summary>
+    private Vector LockPanAxis(Vector delta, bool inertial)
+    {
+        if (!inertial && _touchNavigation.Count == 1 && _panAxis == PanAxis.Undecided)
+        {
+            _panTravel += delta;
+            if (_panTravel.Length >= 10)
+                _panAxis = Math.Abs(_panTravel.Y) > 1.7 * Math.Abs(_panTravel.X) ? PanAxis.Vertical
+                    : Math.Abs(_panTravel.X) > 1.7 * Math.Abs(_panTravel.Y) ? PanAxis.Horizontal : PanAxis.Free;
+        }
+        if (_touchNavigation.Count > 1 && !inertial) return delta;
+        return _panAxis switch
+        {
+            PanAxis.Vertical => new Vector(0, delta.Y),
+            PanAxis.Horizontal => new Vector(delta.X, 0),
+            _ => delta
+        };
+    }
+
+    private void HandleTouchTap(TouchTapKind tap, Point position)
+    {
+        if (!_ready || ViewModel.IsBusy || AnyPenDown || !ViewModel.IsEditorVisible) return;
+        if (tap == TouchTapKind.DoubleTap) { DoubleTapFitWidth(position); return; }
+        if (!_workspace.TouchTapUndo) return;
+        if (tap == TouchTapKind.TwoFinger && ViewModel.CanUndo) { UndoClick(this, new()); ShowViewportHud(L.Text("Shell.TouchUndo")); }
+        else if (tap == TouchTapKind.ThreeFinger && ViewModel.CanRedo) { RedoClick(this, new()); ShowViewportHud(L.Text("Shell.TouchRedo")); }
+    }
+
+    /// <summary>
+    /// A one-finger double-tap eases back to Fit Width, keeping the tapped part of the page
+    /// at the same height. It is navigation: the zoom lock and two-finger guard both disable it.
+    /// </summary>
+    private void DoubleTapFitWidth(Point position)
+    {
+        if (_workspace.LockZoom || _workspace.TwoFingerNavigationOnly) return;
+        FitWidthAround(position);
+        if (_fitWidthActive) ShowViewportHud(L.Text("Features.Command.fit-width.Name"));
     }
 
     private void FinishTouchFrameWork()
@@ -277,6 +349,10 @@ public partial class MainWindow
         _touchScrollPending = false;
         if (_touchRendering) { CompositionTarget.Rendering -= RenderTouchFrame; _touchRendering = false; }
         _touchNavigation.Cancel();
+        _touchTaps.Cancel();
+        ResetPanAxis();
+        // Pens and new navigation see a still, untransformed layout.
+        if (!_committingGesture) StopViewportAnimations(keepDisplayed: false);
         var devices = _touches.Values.ToArray();
         // A rejected palm stays rejected until Up, even when a pen, another
         // touch, navigation or a popup cancels the active gesture in between.

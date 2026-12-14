@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Moye.Controls;
 using Moye.Models;
+using Moye.Services;
 using L = Moye.Localization.LocalizationService;
 
 namespace Moye;
@@ -80,16 +81,15 @@ public partial class MainWindow
         return item;
     }
 
-    private PlacementMode FeatureMenuPlacement => ChromeHidden
-        ? (_workspace.FocusToolsOnRight ? PlacementMode.Left : PlacementMode.Right) : PlacementMode.Bottom;
+    private PlacementMode FeatureMenuPlacement => ChromeHidden ? FocusPopupPlacement : PlacementMode.Bottom;
 
-    private Button FeatureActionAnchor(Button preferred) => ChromeHidden ? FloatingToolAnchor(FocusAllToolsButton) :
+    private Button FeatureActionAnchor(Button preferred) => ChromeHidden ? FloatingMoreAnchor(FocusAllToolsButton) :
         Sidebar.Visibility == Visibility.Visible && PagesPanel.Visibility == Visibility.Visible ? preferred : AllToolsButton;
 
     private void OpenFeatureGroup(string parentId, IReadOnlyList<WorkspaceCommand> commands)
     {
         if (!CanOrganize) return;
-        var menu = new ContextMenu { PlacementTarget = ChromeHidden ? FloatingToolAnchor(FocusAllToolsButton) : AllToolsButton,
+        var menu = new ContextMenu { PlacementTarget = ChromeHidden ? FloatingMoreAnchor(FocusAllToolsButton) : AllToolsButton,
             Placement = FeatureMenuPlacement };
         foreach (var command in commands.Where(command => command.ParentId == parentId)) menu.Items.Add(CreateFeatureMenuItem(command));
         CloseSettingsPopups(); ClearTouches(); menu.IsOpen = true;
@@ -206,6 +206,10 @@ public partial class MainWindow
         PageAction("paper-style", L.Text("Features.Command.paper-style.Name"), L.Text("Features.Command.paper-style.Detail"), ShowPageSettings,
             () => Page() ?? (pageTarget is not null && ResolvePageActionTarget(ViewModel, pageTarget)?.Page.Pdf is not null ? L.Text("Features.PDFPagesKeepTheirBackgroundAddAPaper") : null), parent: null);
         PageAction("extend-page", L.Text("Features.Command.extend-page.Name"), L.Text("Features.Command.extend-page.Detail"), ExtendPage, parent: null);
+        string? Rotatable() => Page() ?? (pageTarget is not null && ResolvePageActionTarget(ViewModel, pageTarget) is { } turning && !PageRotation.CanRotate(turning.Page)
+            ? L.Text("Features.PDFAndPracticePagesKeepTheirOrientation") : null);
+        PageAction("rotate-page-right", L.Text("Features.Command.rotate-page-right.Name"), L.Text("Features.Command.rotate-page-right.Detail"), target => RotatePage(target, true), Rotatable);
+        PageAction("rotate-page-left", L.Text("Features.Command.rotate-page-left.Name"), L.Text("Features.Command.rotate-page-left.Detail"), target => RotatePage(target, false), Rotatable);
         Add("add-section", L.Text("Features.Command.add-section.Name"), "Pages", L.Text("Features.Command.add-section.Detail"), () => AddSectionClick(this, new()), Notebook);
         Add("section-actions", L.Text("Features.Command.section-actions.Name"), "Pages", L.Text("Features.Command.section-actions.Detail"),
             () => { if (sectionTarget is not null && ResolveSectionActionTarget(ViewModel, sectionTarget) is { } target)
@@ -275,12 +279,22 @@ public partial class MainWindow
         Add("lasso", L.Text("Features.Command.lasso.Name"), "Tools", L.Text("Features.Command.lasso.Detail"), () => SetTool(InkTool.Lasso), Notebook, "L", check: () => _tool == InkTool.Lasso);
         Add("type", L.Text("Features.Command.type.Name"), "Tools", L.Text("Features.Command.type.Detail"), () => RunOnCapturedPage(() => TypeClick(this, new())), Page, "T", check: () => _tool == InkTool.Text);
         Add("select", L.Text("Features.Command.select.Name"), "Tools", L.Text("Features.Command.select.Detail"), () => SetTool(InkTool.Select), Notebook, "V", check: () => _tool == InkTool.Select);
+        Add("shape", L.Text("Features.Command.shape.Name"), "Tools", L.Text("Features.Command.shape.Detail"), () => SetTool(InkTool.Shape), Notebook, "S",
+            "line arrow rectangle square circle ellipse triangle", check: () => _tool == InkTool.Shape);
+        Add("ruler", L.Text("Features.Command.ruler.Name"), "Tools", L.Text("Features.Command.ruler.Detail"), () => RulerToggle.IsChecked = RulerToggle.IsChecked != true, Notebook,
+            keywords: "straight edge guide", parent: "shape", check: () => RulerToggle.IsChecked == true);
+        Add("protractor", L.Text("Features.Command.protractor.Name"), "Tools", L.Text("Features.Command.protractor.Detail"), () => ProtractorToggle.IsChecked = ProtractorToggle.IsChecked != true, Notebook,
+            keywords: "angle degrees arc guide", parent: "shape", check: () => ProtractorToggle.IsChecked == true);
         Add("pen-settings", L.Text("Features.Command.pen-settings.Name"), "Tools", L.Text("Features.Command.pen-settings.Detail"), () => OpenPenSettings(), Notebook);
         Add("ink-color", L.Text("Features.Command.ink-color.Name"), "Tools", L.Text("Features.Command.ink-color.Detail"), () => OpenPenSettings(ColorPalette), Notebook, parent: "pen-settings");
         Add("more-colors", L.Text("Features.Command.more-colors.Name"), "Tools", L.Text("Features.Command.more-colors.Detail"), () => CustomColorClick(this, new()), Notebook, parent: "pen-settings");
         Add("ink-width", L.Text("Features.Command.ink-width.Name"), "Tools", L.Text("Features.Command.ink-width.Detail"), () => OpenPenSettings(WidthPicker), Notebook, parent: "pen-settings");
         Add("draw-hold", L.Text("Features.Command.draw-hold.Name"), "Tools", L.Text("Features.Command.draw-hold.Detail"), () => OpenPenSettings(HoldToStraightenToggle), Notebook,
             parent: "pen-settings", check: () => HoldToStraightenToggle.IsChecked == true);
+        Add("scribble-erase", L.Text("Features.Command.scribble-erase.Name"), "Tools", L.Text("Features.Command.scribble-erase.Detail"), () => OpenPenSettings(ScribbleEraseToggle), Notebook,
+            keywords: "gesture scratch out", parent: "pen-settings", check: () => ScribbleEraseToggle.IsChecked == true);
+        Add("circle-select", L.Text("Features.Command.circle-select.Name"), "Tools", L.Text("Features.Command.circle-select.Detail"), () => OpenPenSettings(CircleSelectToggle), Notebook,
+            keywords: "gesture loop lasso", parent: "pen-settings", check: () => CircleSelectToggle.IsChecked == true);
         Add("save-pen-preset", L.Text("Features.Command.save-pen-preset.Name"), "Tools", L.Text("Features.Command.save-pen-preset.Detail"), () => SavePresetClick(this, new()),
             () => Notebook() ?? (_preferences.Presets.Count < 40 ? null : L.Text("Features.RemoveAPresetInManagePensFirst")), parent: "pen-settings");
         Add("manage-pens", L.Text("Features.Command.manage-pens.Name"), "Tools", L.Text("Features.Command.manage-pens.Detail"), () => ShowPresetManager(), Notebook);
@@ -327,6 +341,18 @@ public partial class MainWindow
         Add("paste", L.Text("Features.Command.paste.Name"), "Tools", L.Text("Features.Command.paste.Detail"), () => PasteContentClick(this, new()), EditingPage, "Ctrl+V", parent: "selection-actions");
         Add("duplicate-selection", L.Text("Features.Command.duplicate-selection.Name"), "Tools", L.Text("Features.Command.duplicate-selection.Detail"), () => editor?.DuplicateSelection(), Selection, "Ctrl+D", parent: "selection-actions");
         Add("delete-selection", L.Text("Features.Command.delete-selection.Name"), "Tools", L.Text("Features.Command.delete-selection.Detail"), () => editor?.DeleteSelection(), Selection, "Delete", parent: "selection-actions");
+        Add("rotate-selection-left", L.Text("Features.Command.rotate-selection-left.Name"), "Tools", L.Text("Features.Command.rotate-selection-left.Detail"), () => editor?.RotateSelection(-90), Selection, parent: "selection-actions");
+        Add("rotate-selection-right", L.Text("Features.Command.rotate-selection-right.Name"), "Tools", L.Text("Features.Command.rotate-selection-right.Detail"), () => editor?.RotateSelection(90), Selection, parent: "selection-actions");
+        Add("group-selection", L.Text("Features.Command.group-selection.Name"), "Tools", L.Text("Features.Command.group-selection.Detail"), () => editor?.GroupSelection(),
+            () => Selection() ?? (editor?.CanGroupSelection == true ? null : L.Text("Features.SelectTwoOrMoreItemsToGroup")), parent: "selection-actions");
+        Add("ungroup-selection", L.Text("Features.Command.ungroup-selection.Name"), "Tools", L.Text("Features.Command.ungroup-selection.Detail"), () => editor?.UngroupSelection(),
+            () => Selection() ?? (editor?.CanUngroupSelection == true ? null : L.Text("Features.SelectAGroupFirst")), parent: "selection-actions");
+        Add("crop-image", L.Text("Features.Command.crop-image.Name"), "Tools", L.Text("Features.Command.crop-image.Detail"), CropSelectedImage,
+            () => Selection() ?? (editor?.SelectedImage is not null ? null : L.Text("Features.SelectOneImageFirst")), parent: "selection-actions");
+        Add("lock-image", L.Text("Features.Command.lock-image.Name"), "Tools", L.Text("Features.Command.lock-image.Detail"), LockSelectedImages,
+            () => Selection() ?? (editor?.CanLockSelection == true ? null : L.Text("Features.SelectOneImageFirst")), parent: "selection-actions");
+        Add("unlock-images", L.Text("Features.Command.unlock-images.Name"), "Tools", L.Text("Features.Command.unlock-images.Detail"), UnlockPageImages,
+            () => EditingPage() ?? (editor?.HasLockedImages == true ? null : L.Text("Features.NoLockedImagesOnThisPage")), parent: "selection-actions");
         foreach (var (id, x, y, shortcut) in new[] { ("left", -1, 0, "Left"), ("right", 1, 0, "Right"), ("up", 0, -1, "Up"), ("down", 0, 1, "Down") })
             Add("nudge-" + id, L.Text("Features.Nudge." + id), "Tools", L.Text("Features.MoveByOnePageDIPShiftArrowKeys"),
                 () => editor?.NudgeSelection(x, y), Selection, shortcut, parent: "selection-actions");
@@ -352,7 +378,7 @@ public partial class MainWindow
             () => Ready() ?? (_updateService is null ? L.Text("Features.UpdatesAreDisabledForThisIsolatedLibrary") : null));
         Add("writing-settings-warning", L.Text("Features.Command.writing-settings-warning.Name"), "Help", L.Text("Features.Command.writing-settings-warning.Detail"), () => RetryPreferencesClick(this, new()));
         Info("keyboard-help", L.Text("Features.Command.keyboard-help.Name"), "Help", L.Text("Features.Command.keyboard-help.Detail"), keywords: "hotkeys shortcuts navigation");
-        Info("pan-touch-help", L.Text("Features.Command.pan-touch-help.Name"), "Help", L.Text("Features.Command.pan-touch-help.Detail"), keywords: "Space mouse touch palm tail eraser pressure");
+        Info("pan-touch-help", L.Text("Features.Command.pan-touch-help.Name"), "Help", L.Text("Features.Command.pan-touch-help.Detail"), keywords: "Space mouse touch palm tail eraser pressure double-tap tap undo redo fit width");
         Info("typing-help", L.Text("Features.Command.typing-help.Name"), "Help", L.Text("Features.Command.typing-help.Detail"), keywords: "Chinese input text boxes baseline");
         Info("autosave-help", L.Text("Features.Command.autosave-help.Name"), "Help", L.Text("Features.Command.autosave-help.Detail"), keywords: "offline autosave scroll position preferences");
         Info("document-help", L.Text("Features.Command.document-help.Name"), "Help", L.Text("Features.Command.document-help.Detail"), keywords: "Word PowerPoint PDF LibreOffice ODT ODP DOCX PPSX conversion");

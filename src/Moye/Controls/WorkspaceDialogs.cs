@@ -52,8 +52,25 @@ public sealed class WorkspaceOptionsDialog
         var touch = Switch("TwoFingerNavigation", L.Text("Controls.Workspace.TwoFingers"), preferences.TwoFingerNavigationOnly);
         var zoom = Switch("LockZoom", L.Text("Features.Command.zoom-lock.Name"), preferences.LockZoom);
         var compact = Switch("CompactToolbar", L.Text("Features.HideTheFavoritePenRowInTheMain"), preferences.CompactToolbar);
-        var right = Switch("FocusToolsDock", L.Text("Controls.Workspace.FocusRight"), preferences.FocusToolsOnRight);
-        panel.Children.Add(DialogKit.Card(DialogKit.Rows(touch, zoom, compact, right), L.Text("Controls.Workspace.Writing")));
+        var taps = Switch("TouchTapUndo", L.Text("Controls.Workspace.TouchTapUndo"), preferences.TouchTapUndo);
+        panel.Children.Add(DialogKit.Card(DialogKit.Rows(touch, zoom, taps, compact), L.Text("Controls.Workspace.Writing")));
+
+        var tablet = Switch("FollowTabletMode", L.Text("Controls.Workspace.FollowTablet"), preferences.FollowTabletMode);
+        var edges = new[] { ToolbarEdge.Top, ToolbarEdge.Bottom, ToolbarEdge.Left, ToolbarEdge.Right };
+        var dock = new ComboBox
+        {
+            MinHeight = 44,
+            ItemsSource = new[] { L.Text("Controls.Workspace.ToolbarTop"), L.Text("Controls.Workspace.ToolbarBottom"), L.Text("Controls.Workspace.ToolbarLeft"), L.Text("Controls.Workspace.ToolbarRight") }
+        };
+        dock.SelectedIndex = Array.IndexOf(edges, ViewportGestureMath.ParseEdge(preferences.FocusToolbarEdge, preferences.FocusToolsOnRight));
+        Name(dock, "FocusToolsDock"); AutomationProperties.SetName(dock, L.Text("Controls.Workspace.ToolbarPosition"));
+        var tabletRows = new StackPanel();
+        tabletRows.Children.Add(tablet);
+        tabletRows.Children.Add(DialogKit.Divider());
+        var dockField = DialogKit.Field(L.Text("Controls.Workspace.ToolbarPosition"), dock, L.Text("Controls.Workspace.ToolbarPositionHint"), 0);
+        dockField.Margin = new Thickness(0, 14, 0, 0);
+        tabletRows.Children.Add(dockField);
+        panel.Children.Add(DialogKit.Card(tabletRows, L.Text("Controls.Workspace.Tablet"), L.Text("Controls.Workspace.TabletHint")));
 
         var enabled = Switch("BackupEnabled", L.Text("Controls.Workspace.BackupEnabled"), preferences.BackupEnabled);
         var directory = new TextBox { Text = preferences.BackupDirectory, MinHeight = 44, VerticalContentAlignment = VerticalAlignment.Center };
@@ -93,7 +110,11 @@ public sealed class WorkspaceOptionsDialog
             if (enabled.IsChecked == true && string.IsNullOrWhiteSpace(directory.Text)) { error.Text = L.Text("Controls.Workspace.FolderRequired"); return; }
             preferences.TwoFingerNavigationOnly = touch.IsChecked == true;
             preferences.LockZoom = zoom.IsChecked == true; preferences.CompactToolbar = compact.IsChecked == true;
-            preferences.FocusToolsOnRight = right.IsChecked == true; preferences.BackupEnabled = enabled.IsChecked == true;
+            var edge = edges[Math.Max(0, dock.SelectedIndex)];
+            preferences.FocusToolbarEdge = ViewportGestureMath.FormatEdge(edge);
+            if (edge is ToolbarEdge.Left or ToolbarEdge.Right) preferences.FocusToolsOnRight = edge == ToolbarEdge.Right;
+            preferences.TouchTapUndo = taps.IsChecked == true; preferences.FollowTabletMode = tablet.IsChecked == true;
+            preferences.BackupEnabled = enabled.IsChecked == true;
             preferences.BackupDirectory = directory.Text.Trim(); preferences.BackupIntervalHours = interval; preferences.BackupRetention = keep;
             window.DialogResult = true;
         };

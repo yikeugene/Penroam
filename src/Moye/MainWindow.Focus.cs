@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Moye.Controls;
 using L = Moye.Localization.LocalizationService;
 
 namespace Moye;
@@ -13,6 +14,8 @@ public partial class MainWindow
     private bool ChromeHidden => _focusMode || _paperOnlyMode;
     private bool FloatingToolsVisible => ChromeHidden && (!_paperOnlyMode || _floatingToolsExpanded);
     private Button FloatingToolAnchor(Button button) => _paperOnlyMode && !_floatingToolsExpanded ? FloatingToolsButton : button;
+    /// <summary>A secondary floating action, or the More button that reveals it.</summary>
+    private Button FloatingMoreAnchor(Button button) => FloatingToolAnchor(_focusMoreExpanded ? button : FocusMoreButton);
 
     private void PaperOnlyClick(object sender, RoutedEventArgs e) => TogglePaperOnly();
     private void FloatingToolsClick(object sender, RoutedEventArgs e) => ToggleFloatingTools();
@@ -51,6 +54,7 @@ public partial class MainWindow
         if (!_paperOnlyMode || ViewModel.IsBusy || AnyPenDown) return;
         PrepareChromeChange();
         _floatingToolsExpanded = !_floatingToolsExpanded;
+        if (!_floatingToolsExpanded) CollapseFocusMore();
         ApplyFocusChrome();
         if (_floatingToolsExpanded) FocusPenButton.Focus();
         else FloatingToolsButton.Focus();
@@ -69,6 +73,8 @@ public partial class MainWindow
         if (_paperOnlyMode) RestorePaperReference();
         _paperOnlyMode = false;
         _floatingToolsExpanded = false;
+        _tabletLayoutAuto = false;
+        CollapseFocusMore();
         if (_focusMode) ToggleFocus();
         else ApplyFocusChrome();
         if (ViewModel.IsEditorVisible) PaperOnlyButton.Focus();
@@ -90,6 +96,7 @@ public partial class MainWindow
         else
         {
             _focusMode = false;
+            _tabletLayoutAuto = false;
             WindowStyle = WindowStyle.SingleBorderWindow;
             WindowState = _oldWindowState;
         }
@@ -116,21 +123,34 @@ public partial class MainWindow
         _chromeWasHidden = ChromeHidden;
         FocusToolbar.Visibility = FloatingToolsVisible ? Visibility.Visible : Visibility.Collapsed;
         FloatingToolsButton.Visibility = _paperOnlyMode ? Visibility.Visible : Visibility.Collapsed;
-        FloatingToolsButton.HorizontalAlignment = _workspace.FocusToolsOnRight ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         var circleLabel = _floatingToolsExpanded ? "Shell.HideFloatingTools" : "Shell.ShowFloatingTools";
         L.Bind(FloatingToolsButton, ToolTipProperty, circleLabel);
         L.Bind(FloatingToolsButton, AutomationProperties.NameProperty, circleLabel);
         FloatingToolsButton.Content = _floatingToolsExpanded ? "\uE70E" : "\uE713";
-        // Keep the shared palette outside the paper's input routes and bounds.
-        // Reserve a narrow gutter for the collapsed circle as well.
+        // Like a tablet app, the paper keeps the whole screen and the tools float over it.
+        // The first page starts below a top (or above a bottom) toolbar, then scrolls under it.
+        EditingSurface.Margin = new Thickness(0);
+        var toolbarInset = 0d;
+        ArrangeFocusToolbar();
         if (FloatingToolsVisible)
         {
-            FocusToolbar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            var inset = Math.Ceiling(FocusToolbar.DesiredSize.Width) + 8;
-            EditingSurface.Margin = _workspace.FocusToolsOnRight ? new Thickness(0, 0, inset, 0) : new Thickness(inset, 0, 0, 0);
+            // Inset by the tool row only, so opening More does not shift the pages.
+            FocusWritingTools.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            var chrome = FocusToolbar.Padding.Top + FocusToolbar.Padding.Bottom + FocusToolbar.BorderThickness.Top + FocusToolbar.BorderThickness.Bottom;
+            if (_toolbarEdge is ToolbarEdge.Top or ToolbarEdge.Bottom)
+                toolbarInset = Math.Ceiling(FocusWritingTools.DesiredSize.Height + chrome) + (_toolbarEdge == ToolbarEdge.Top ? FocusToolbar.Margin.Top : FocusToolbar.Margin.Bottom) + 4;
         }
-        else EditingSurface.Margin = !_paperOnlyMode ? new Thickness(0) :
-            _workspace.FocusToolsOnRight ? new Thickness(0, 0, 80, 0) : new Thickness(80, 0, 0, 0);
+        var padding = ChromeHidden
+            ? new Thickness(12, _toolbarEdge == ToolbarEdge.Top ? Math.Max(16, toolbarInset) : 16, 12, _toolbarEdge == ToolbarEdge.Bottom ? Math.Max(16, toolbarInset) : 16)
+            : new Thickness(36, 28, 36, 28);
+        var bars = ChromeHidden ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
+        if (PageList.Padding != padding || ScrollViewer.GetVerticalScrollBarVisibility(PageList) != bars)
+        {
+            PageList.Padding = padding;
+            ScrollViewer.SetVerticalScrollBarVisibility(PageList, bars);
+            ScrollViewer.SetHorizontalScrollBarVisibility(PageList, bars);
+            ScheduleFitWidth();
+        }
         UpdateFeatureNavigation();
     }
 }

@@ -15,6 +15,12 @@ public sealed class WorkspacePreferences
     public bool LockZoom { get; set; }
     public bool CompactToolbar { get; set; }
     public bool FocusToolsOnRight { get; set; }
+    /// <summary>top, bottom, left or right; empty means the legacy left/right choice above.</summary>
+    public string FocusToolbarEdge { get; set; } = "";
+    /// <summary>Enter the full-screen tablet layout when Windows reports a tablet (slate) posture.</summary>
+    public bool FollowTabletMode { get; set; } = true;
+    /// <summary>Two-finger tap undoes and three-finger tap redoes.</summary>
+    public bool TouchTapUndo { get; set; } = true;
     public bool BackupEnabled { get; set; }
     public string BackupDirectory { get; set; } = "";
     public int BackupIntervalHours { get; set; } = 24;

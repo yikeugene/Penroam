@@ -84,8 +84,43 @@ public sealed class ImageImportTests(PageSpreadTestApplication application)
 
             Assert.Equal(0, reads);
             Assert.Equal(1, changes);
-            Assert.Same(prepared.Preview, Descendants<Image>(editor).Single(picture => picture.Source == prepared.Preview).Source);
+            Assert.Same(prepared.Preview, Descendants<CroppedImageView>(editor).Single(picture => picture.Source == prepared.Preview).Source);
         });
+
+    [Fact]
+    public Task ADroppedImageIsCenteredOnTheDropPointAndStaysOnThePage()
+        => application.RunAsync(async () =>
+        {
+            using var fixture = new ImageWindowFixture();
+            await fixture.InsertAtAsync(Png(400, 200), new Point(1000, 800));
+            var image = Assert.Single(fixture.Window.ViewModel.Document!.Pages[0].Images);
+            Assert.Equal(300, image.Width, 6);
+            Assert.Equal(1000 - 150, image.X, 6);
+            Assert.Equal(800 - 75, image.Y, 6);
+            await fixture.InsertAtAsync(Png(400, 201), new Point(4990, 2990));
+            var edge = fixture.Window.ViewModel.Document.Pages[0].Images[1];
+            Assert.Equal(5000 - edge.Width, edge.X, 6);
+            Assert.Equal(3000 - edge.Height, edge.Y, 6);
+        });
+
+    [Theory]
+    [InlineData(EditorDropKind.Images, "a.png", "b.JPG", "c.jpeg")]
+    [InlineData(EditorDropKind.Document, "slides.pptx")]
+    [InlineData(EditorDropKind.Document, "paper.PDF")]
+    [InlineData(EditorDropKind.None, "a.png", "paper.pdf")]
+    [InlineData(EditorDropKind.None, "one.pdf", "two.pdf")]
+    [InlineData(EditorDropKind.None, "notes.txt")]
+    [InlineData(EditorDropKind.None, "a.gif")]
+    public void DroppedFilesAreImagesOrASingleDocument(EditorDropKind expected, params string[] files)
+        => Assert.Equal(expected, MainWindow.ClassifyDrop(files));
+
+    [Fact]
+    public void TooManyDroppedImagesAreRefusedTogether()
+    {
+        Assert.Equal(EditorDropKind.Images, MainWindow.ClassifyDrop(Enumerable.Range(0, MainWindow.MaximumDroppedImages).Select(i => $"{i}.png").ToArray()));
+        Assert.Equal(EditorDropKind.None, MainWindow.ClassifyDrop(Enumerable.Range(0, MainWindow.MaximumDroppedImages + 1).Select(i => $"{i}.png").ToArray()));
+        Assert.Equal(EditorDropKind.None, MainWindow.ClassifyDrop([]));
+    }
 
     [Fact]
     public async Task CanceledPreparationProducesNoPreview()
@@ -132,6 +167,8 @@ public sealed class ImageImportTests(PageSpreadTestApplication application)
                 new ErrorReporter(Path.Combine(_directory.Root, "errors.log")), workspaceStore: new WorkspacePreferencesStore(Path.Combine(_directory.Root, "workspace.json")));
             Window.ViewModel.ReplaceDocument(new NotebookDocument { Pages = [new NotePage { Width = 5000, Height = 3000 }] }, true);
         }
+        public Task InsertAtAsync(byte[] bytes, Point center) => (Task)typeof(MainWindow).GetMethod("InsertImageAtAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(Window, [bytes, "dropped.png", "image/png", (Point?)center])!;
         public Task InsertAsync(byte[] bytes) => (Task)typeof(MainWindow).GetMethod("InsertImageAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(Window, [bytes, "original.png", "image/png"])!;
         public void Dispose()

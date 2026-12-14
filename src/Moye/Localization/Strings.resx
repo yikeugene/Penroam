@@ -452,7 +452,7 @@ Your PDF and notes keep their original size.</value>
     <value>Paper template</value>
   </data>
   <data name="Controls.Notebook.PaperHint" xml:space="preserve">
-    <value>Choose a starting page. Each page can use its own A4 template.</value>
+    <value>Choose a starting page. Each page can use its own size and template.</value>
   </data>
   <data name="Controls.Notebook.Title" xml:space="preserve">
     <value>New Notebook</value>
@@ -1347,7 +1347,7 @@ History is available while this notebook stays open (up to 100 edits). Versions 
     <value>Add a Page</value>
   </data>
   <data name="Core.AddPaperHint" xml:space="preserve">
-    <value>A4 paper · Insert after the current page.</value>
+    <value>Insert after the current page.</value>
   </data>
   <data name="Core.AlreadyOpen" xml:space="preserve">
     <value>Penroam is already open. Please use the existing window.</value>
@@ -3701,7 +3701,7 @@ Drag to reorder. Use Manage pens to edit or hide.</value>
     <value>Add page…</value>
   </data>
   <data name="Features.Command.add-page.Detail" xml:space="preserve">
-    <value>Choose Blank, Ruled, Grid, Dot Grid, Cornell, Graph or Meeting paper. Insert an A4 page after the current page.</value>
+    <value>Choose Blank, Ruled, Grid, Dot Grid, Cornell, Graph or Meeting paper. Set the size and orientation, then insert the page after the current one.</value>
   </data>
   <data name="Features.Command.page-actions.Name" xml:space="preserve">
     <value>Page actions</value>
@@ -4010,10 +4010,10 @@ Drag to reorder. Use Manage pens to edit or hide.</value>
     <value>Hide only the normal favorite-pen row. Favorites remain available by number and in Manage pens.</value>
   </data>
   <data name="Features.Command.focus-docking.Name" xml:space="preserve">
-    <value>Dock focus tools left / right</value>
+    <value>Floating toolbar position</value>
   </data>
   <data name="Features.Command.focus-docking.Detail" xml:space="preserve">
-    <value>Choose the side used by the floating focus toolbar; writing and reference content keep clear of it.</value>
+    <value>Choose the screen edge that holds the floating toolbar in full-screen and paper-only layouts.</value>
   </data>
   <data name="Features.Command.pen.Name" xml:space="preserve">
     <value>Pen</value>
@@ -4325,7 +4325,7 @@ Drag to reorder. Use Manage pens to edit or hide.</value>
     <value>Pan, zoom and pen input</value>
   </data>
   <data name="Features.Command.pan-touch-help.Detail" xml:space="preserve">
-    <value>Hold Space and drag with the left mouse button to pan temporarily. One finger scrolls with inertia; two fingers pan and pinch zoom. Fingers navigate, not draw. Pen contact pauses navigation; a compatible pen tail eraser follows the selected eraser mode. Hardware pressure and palm rejection depend on the device and drivers.</value>
+    <value>Hold Space and drag with the left mouse button to pan temporarily. One finger scrolls with inertia; two fingers pan and pinch zoom. Double-tap with one finger to return to Fit Width; tap with two fingers to undo or three to redo. Fingers navigate, not draw. Pen contact pauses navigation; a compatible pen tail eraser follows the selected eraser mode. Hardware pressure and palm rejection depend on the device and drivers.</value>
   </data>
   <data name="Features.Command.typing-help.Name" xml:space="preserve">
     <value>Free typing, lists and IME</value>
@@ -4770,5 +4770,404 @@ Drag to reorder. Use Manage pens to edit or hide.</value>
   </data>
   <data name="Controls.Preset.BehaviourGroup" xml:space="preserve">
     <value>Behaviour</value>
+  </data>
+  <data name="Shell.TouchUndo" xml:space="preserve">
+    <value>Undone</value>
+  </data>
+  <data name="Shell.TouchRedo" xml:space="preserve">
+    <value>Redone</value>
+  </data>
+  <data name="Shell.MoveToolbar" xml:space="preserve">
+    <value>Move toolbar</value>
+  </data>
+  <data name="Shell.MoveToolbarHint" xml:space="preserve">
+    <value>Drag to dock the toolbar on any edge, or tap to move it to the next edge</value>
+  </data>
+  <data name="Shell.MoreFloatingTools" xml:space="preserve">
+    <value>More tools</value>
+  </data>
+  <data name="Shell.MoreFloatingToolsHint" xml:space="preserve">
+    <value>Show or hide page, view and layout actions</value>
+  </data>
+  <data name="Controls.Workspace.TouchTapUndo" xml:space="preserve">
+    <value>Tap with two fingers to undo, three fingers to redo</value>
+  </data>
+  <data name="Controls.Workspace.Tablet" xml:space="preserve">
+    <value>Tablet and full screen</value>
+  </data>
+  <data name="Controls.Workspace.TabletHint" xml:space="preserve">
+    <value>In full screen and paper-only layouts, the paper fills the screen and the tools float over it.</value>
+  </data>
+  <data name="Controls.Workspace.FollowTablet" xml:space="preserve">
+    <value>Switch to full screen when the keyboard is folded away or detached</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarPosition" xml:space="preserve">
+    <value>Floating toolbar position</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarPositionHint" xml:space="preserve">
+    <value>You can also drag the toolbar's handle to any edge of the screen.</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarTop" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarBottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarLeft" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Controls.Workspace.ToolbarRight" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="Shell.FavoriteColors" xml:space="preserve">
+    <value>Favorite colors</value>
+  </data>
+  <data name="Shell.RecentColors" xml:space="preserve">
+    <value>Recent colors</value>
+  </data>
+  <data name="Shell.AddFavoriteColor" xml:space="preserve">
+    <value>Add the current color to favorites</value>
+  </data>
+  <data name="Shell.FavoriteColorName" xml:space="preserve">
+    <value>Favorite color {0}</value>
+  </data>
+  <data name="Shell.RecentColorName" xml:space="preserve">
+    <value>Recent color {0}</value>
+  </data>
+  <data name="Shell.RemoveFavoriteColor" xml:space="preserve">
+    <value>Remove from favorites</value>
+  </data>
+  <data name="Controls.PaperOptions.Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Controls.PaperOptions.Orientation" xml:space="preserve">
+    <value>Orientation</value>
+  </data>
+  <data name="Controls.PaperOptions.Portrait" xml:space="preserve">
+    <value>Portrait</value>
+  </data>
+  <data name="Controls.PaperOptions.Landscape" xml:space="preserve">
+    <value>Landscape</value>
+  </data>
+  <data name="Controls.PaperOptions.Color" xml:space="preserve">
+    <value>Paper color</value>
+  </data>
+  <data name="Controls.PaperOptions.Spacing" xml:space="preserve">
+    <value>Line spacing</value>
+  </data>
+  <data name="Controls.PaperOptions.DefaultSpacing" xml:space="preserve">
+    <value>Template default</value>
+  </data>
+  <data name="Controls.PaperOptions.SpacingValue" xml:space="preserve">
+    <value>{0} mm</value>
+  </data>
+  <data name="Controls.PaperOptions.SizeLocked" xml:space="preserve">
+    <value>Size and orientation change only on a blank page. To turn a page that has content, use Rotate page.</value>
+  </data>
+  <data name="Controls.PaperOptions.CustomSize" xml:space="preserve">
+    <value>Current size ({0} × {1} mm)</value>
+  </data>
+  <data name="Controls.PaperOptions.A4" xml:space="preserve">
+    <value>A4 (210 × 297 mm)</value>
+  </data>
+  <data name="Controls.PaperOptions.A5" xml:space="preserve">
+    <value>A5 (148 × 210 mm)</value>
+  </data>
+  <data name="Controls.PaperOptions.B5" xml:space="preserve">
+    <value>B5 (176 × 250 mm)</value>
+  </data>
+  <data name="Controls.PaperOptions.Letter" xml:space="preserve">
+    <value>Letter (8.5 × 11 in)</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.White" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Ivory" xml:space="preserve">
+    <value>Ivory</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Green" xml:space="preserve">
+    <value>Pale green</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Gray" xml:space="preserve">
+    <value>Light gray</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Slate" xml:space="preserve">
+    <value>Slate</value>
+  </data>
+  <data name="Controls.PaperOptions.Color.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Controls.PaperOptions.ColorAccessible" xml:space="preserve">
+    <value>Paper color: {0}</value>
+  </data>
+  <data name="Shell.ApplyPaperToSection" xml:space="preserve">
+    <value>Apply to every page in this section</value>
+  </data>
+  <data name="Shell.Shapes" xml:space="preserve">
+    <value>Shapes</value>
+  </data>
+  <data name="Shell.ShapeHint" xml:space="preserve">
+    <value>Shapes (S): drag to draw a line, arrow, rectangle, ellipse or triangle. Press again to choose the shape and drawing guides.</value>
+  </data>
+  <data name="Shell.ShapeLine" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="Shell.ShapeArrow" xml:space="preserve">
+    <value>Arrow</value>
+  </data>
+  <data name="Shell.ShapeRectangle" xml:space="preserve">
+    <value>Rectangle</value>
+  </data>
+  <data name="Shell.ShapeEllipse" xml:space="preserve">
+    <value>Ellipse</value>
+  </data>
+  <data name="Shell.ShapeTriangle" xml:space="preserve">
+    <value>Triangle</value>
+  </data>
+  <data name="Shell.ShapeDragHint" xml:space="preserve">
+    <value>Drag on the page. Hold Shift for squares, circles and 45° lines. Shapes use the current pen color and width.</value>
+  </data>
+  <data name="Shell.DrawingGuides" xml:space="preserve">
+    <value>Drawing guides</value>
+  </data>
+  <data name="Shell.Ruler" xml:space="preserve">
+    <value>Ruler</value>
+  </data>
+  <data name="Shell.RulerHint" xml:space="preserve">
+    <value>Shows a ruler on the page. Pen lines started along its edge follow it. Drag the ruler to move it; drag its round handle to turn it.</value>
+  </data>
+  <data name="Shell.Protractor" xml:space="preserve">
+    <value>Protractor</value>
+  </data>
+  <data name="Shell.ProtractorHint" xml:space="preserve">
+    <value>Shows a protractor on the page. Pen lines started at its center snap to whole degrees; curves along its arc follow the arc.</value>
+  </data>
+  <data name="Shell.GuideHint" xml:space="preserve">
+    <value>Guides only help you draw. They are not saved in the notebook or exported.</value>
+  </data>
+  <data name="Shell.ScribbleErase" xml:space="preserve">
+    <value>Scribble to erase</value>
+  </data>
+  <data name="Shell.ScribbleEraseHint" xml:space="preserve">
+    <value>With Pen, scribble back and forth over ink to erase it.</value>
+  </data>
+  <data name="Shell.CircleSelect" xml:space="preserve">
+    <value>Circle to select</value>
+  </data>
+  <data name="Shell.CircleSelectHint" xml:space="preserve">
+    <value>With Pen, draw a loop around content, then tap inside it to select it.</value>
+  </data>
+  <data name="Core.ToolShape" xml:space="preserve">
+    <value>Shapes · Drag to draw / Shift for squares and circles  ·  One finger to pan · Pinch to zoom</value>
+  </data>
+  <data name="Controls.Selection.Bar" xml:space="preserve">
+    <value>Selection actions</value>
+  </data>
+  <data name="Controls.Selection.Rotate" xml:space="preserve">
+    <value>Rotate: drag around the selection</value>
+  </data>
+  <data name="Controls.Selection.RotateHelp" xml:space="preserve">
+    <value>Drag to turn the selection. It snaps upright near right angles; hold Shift to turn in 15° steps.</value>
+  </data>
+  <data name="Controls.Selection.RotateLeft" xml:space="preserve">
+    <value>Rotate left 90°</value>
+  </data>
+  <data name="Controls.Selection.RotateRight" xml:space="preserve">
+    <value>Rotate right 90°</value>
+  </data>
+  <data name="Controls.Selection.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Controls.Selection.Ungroup" xml:space="preserve">
+    <value>Ungroup</value>
+  </data>
+  <data name="Controls.Selection.Crop" xml:space="preserve">
+    <value>Crop image</value>
+  </data>
+  <data name="Controls.Selection.Lock" xml:space="preserve">
+    <value>Lock image in place</value>
+  </data>
+  <data name="Controls.Selection.Unlock" xml:space="preserve">
+    <value>Unlock image</value>
+  </data>
+  <data name="Controls.Selection.Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Controls.Selection.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Controls.Crop.Title" xml:space="preserve">
+    <value>Crop image</value>
+  </data>
+  <data name="Controls.Crop.Subtitle" xml:space="preserve">
+    <value>Drag the corners to choose what to show. The original image is kept, so you can change the crop later.</value>
+  </data>
+  <data name="Controls.Crop.Reset" xml:space="preserve">
+    <value>Show whole image</value>
+  </data>
+  <data name="Controls.Crop.Apply" xml:space="preserve">
+    <value>Crop</value>
+  </data>
+  <data name="Controls.Crop.Area" xml:space="preserve">
+    <value>Crop area</value>
+  </data>
+  <data name="Controls.Crop.AreaHint" xml:space="preserve">
+    <value>Drag to move the crop area. Arrow keys move it; hold Shift for larger steps.</value>
+  </data>
+  <data name="Controls.Crop.CornerHint" xml:space="preserve">
+    <value>Drag to resize the crop. Arrow keys move this corner; hold Shift for larger steps.</value>
+  </data>
+  <data name="Controls.Crop.TopLeft" xml:space="preserve">
+    <value>Top-left crop corner</value>
+  </data>
+  <data name="Controls.Crop.TopRight" xml:space="preserve">
+    <value>Top-right crop corner</value>
+  </data>
+  <data name="Controls.Crop.BottomRight" xml:space="preserve">
+    <value>Bottom-right crop corner</value>
+  </data>
+  <data name="Controls.Crop.BottomLeft" xml:space="preserve">
+    <value>Bottom-left crop corner</value>
+  </data>
+  <data name="Shell.OpeningImage" xml:space="preserve">
+    <value>Opening image…</value>
+  </data>
+  <data name="Shell.ImageCropped" xml:space="preserve">
+    <value>Image cropped. The original is kept.</value>
+  </data>
+  <data name="Shell.ImagesLocked" xml:space="preserve">
+    <value>Image locked. Use its lock button with Select or Lasso to unlock it.</value>
+  </data>
+  <data name="Shell.ImagesUnlocked" xml:space="preserve">
+    <value>Images on this page are unlocked.</value>
+  </data>
+  <data name="Features.Command.shape.Name" xml:space="preserve">
+    <value>Shapes</value>
+  </data>
+  <data name="Features.Command.shape.Detail" xml:space="preserve">
+    <value>Draw lines, arrows, rectangles, ellipses and triangles in the current pen color and width.</value>
+  </data>
+  <data name="Features.Command.ruler.Name" xml:space="preserve">
+    <value>Ruler</value>
+  </data>
+  <data name="Features.Command.ruler.Detail" xml:space="preserve">
+    <value>Show or hide a ruler. Pen and highlighter strokes started along its edge follow it.</value>
+  </data>
+  <data name="Features.Command.protractor.Name" xml:space="preserve">
+    <value>Protractor</value>
+  </data>
+  <data name="Features.Command.protractor.Detail" xml:space="preserve">
+    <value>Show or hide a protractor for angles and arcs.</value>
+  </data>
+  <data name="Features.Command.scribble-erase.Name" xml:space="preserve">
+    <value>Scribble to erase</value>
+  </data>
+  <data name="Features.Command.scribble-erase.Detail" xml:space="preserve">
+    <value>Turn on erasing ink by scribbling over it with the pen.</value>
+  </data>
+  <data name="Features.Command.circle-select.Name" xml:space="preserve">
+    <value>Circle to select</value>
+  </data>
+  <data name="Features.Command.circle-select.Detail" xml:space="preserve">
+    <value>Turn on selecting content by circling it with the pen and tapping inside.</value>
+  </data>
+  <data name="Features.Command.rotate-page-right.Name" xml:space="preserve">
+    <value>Rotate page right</value>
+  </data>
+  <data name="Features.Command.rotate-page-right.Detail" xml:space="preserve">
+    <value>Turn the page and everything on it a quarter turn clockwise.</value>
+  </data>
+  <data name="Features.Command.rotate-page-left.Name" xml:space="preserve">
+    <value>Rotate page left</value>
+  </data>
+  <data name="Features.Command.rotate-page-left.Detail" xml:space="preserve">
+    <value>Turn the page and everything on it a quarter turn counterclockwise.</value>
+  </data>
+  <data name="Features.Command.rotate-selection-left.Name" xml:space="preserve">
+    <value>Rotate selection left</value>
+  </data>
+  <data name="Features.Command.rotate-selection-left.Detail" xml:space="preserve">
+    <value>Turn the selected ink, text and images 90° counterclockwise.</value>
+  </data>
+  <data name="Features.Command.rotate-selection-right.Name" xml:space="preserve">
+    <value>Rotate selection right</value>
+  </data>
+  <data name="Features.Command.rotate-selection-right.Detail" xml:space="preserve">
+    <value>Turn the selected ink, text and images 90° clockwise. Drag the rotate button to turn freely.</value>
+  </data>
+  <data name="Features.Command.group-selection.Name" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Features.Command.group-selection.Detail" xml:space="preserve">
+    <value>Join the selection so the lasso always selects and moves it together.</value>
+  </data>
+  <data name="Features.Command.ungroup-selection.Name" xml:space="preserve">
+    <value>Ungroup</value>
+  </data>
+  <data name="Features.Command.ungroup-selection.Detail" xml:space="preserve">
+    <value>Separate the selected group into its items.</value>
+  </data>
+  <data name="Features.Command.crop-image.Name" xml:space="preserve">
+    <value>Crop image</value>
+  </data>
+  <data name="Features.Command.crop-image.Detail" xml:space="preserve">
+    <value>Show only part of the selected image. The original is kept.</value>
+  </data>
+  <data name="Features.Command.lock-image.Name" xml:space="preserve">
+    <value>Lock image</value>
+  </data>
+  <data name="Features.Command.lock-image.Detail" xml:space="preserve">
+    <value>Keep the selected images in place so writing over them never moves them.</value>
+  </data>
+  <data name="Features.Command.unlock-images.Name" xml:space="preserve">
+    <value>Unlock images</value>
+  </data>
+  <data name="Features.Command.unlock-images.Detail" xml:space="preserve">
+    <value>Unlock every locked image on this page.</value>
+  </data>
+  <data name="Features.PDFAndPracticePagesKeepTheirOrientation" xml:space="preserve">
+    <value>PDF and practice pages keep their orientation.</value>
+  </data>
+  <data name="Features.SelectTwoOrMoreItemsToGroup" xml:space="preserve">
+    <value>Select two or more items that are not already one group.</value>
+  </data>
+  <data name="Features.SelectAGroupFirst" xml:space="preserve">
+    <value>Select a group first.</value>
+  </data>
+  <data name="Features.SelectOneImageFirst" xml:space="preserve">
+    <value>Select an image first.</value>
+  </data>
+  <data name="Features.NoLockedImagesOnThisPage" xml:space="preserve">
+    <value>No images on this page are locked.</value>
+  </data>
+  <data name="Shell.RotatePageRight" xml:space="preserve">
+    <value>Rotate page right</value>
+  </data>
+  <data name="Shell.RotatePageLeft" xml:space="preserve">
+    <value>Rotate page left</value>
+  </data>
+  <data name="Shell.PageRotatedRight" xml:space="preserve">
+    <value>Page rotated right.</value>
+  </data>
+  <data name="Shell.PageRotatedLeft" xml:space="preserve">
+    <value>Page rotated left.</value>
+  </data>
+  <data name="Controls.Guides.MoveRuler" xml:space="preserve">
+    <value>Move ruler</value>
+  </data>
+  <data name="Controls.Guides.TurnRuler" xml:space="preserve">
+    <value>Turn ruler</value>
+  </data>
+  <data name="Controls.Guides.MoveProtractor" xml:space="preserve">
+    <value>Move protractor</value>
+  </data>
+  <data name="Controls.Guides.TurnProtractor" xml:space="preserve">
+    <value>Turn protractor</value>
+  </data>
+  <data name="Controls.Guides.MoveHelp" xml:space="preserve">
+    <value>Drag to move. Arrow keys move it; hold Shift for larger steps.</value>
+  </data>
+  <data name="Controls.Guides.TurnHelp" xml:space="preserve">
+    <value>Drag to turn; it snaps near right angles. Arrow keys turn by 1°, or 15° with Shift.</value>
   </data>
 </root>

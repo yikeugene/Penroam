@@ -41,13 +41,20 @@ public partial class MainWindow
         if (ViewModel.IsBusy) return;
         var file = new OpenFileDialog { Filter = L.Text("Shell.DocumentFileFilter"), Title = L.Text("Shell.ChooseImportDocument") };
         if (file.ShowDialog(this) != true) return;
+        await ImportDocumentFileAsync(file.FileName);
+    }
+
+    /// <summary>Previews a PDF or Office document and imports the pages the user chooses.</summary>
+    private async Task ImportDocumentFileAsync(string fileName)
+    {
+        if (ViewModel.IsBusy) return;
         CommitEditors();
         using var prepared = new PreparedDocumentImport();
-        if (!await RunDocumentOperationAsync("Shell.PreparingDocumentPreview", (token, progress) => prepared.PrepareAsync(file.FileName, progress, token))) return;
+        if (!await RunDocumentOperationAsync("Shell.PreparingDocumentPreview", (token, progress) => prepared.PrepareAsync(fileName, progress, token))) return;
         var renderer = new PagePreviewRenderer(prepared.Pdf, prepared.LoadAsset);
         var target = ViewModel.IsLibraryVisible ? null : ViewModel.Document;
         var dialog = new DocumentSelectionDialog(this, L.Text("Shell.ImportDocumentPages"), prepared.Pages, renderer, target,
-            ViewModel.SelectedPage?.Page.Id, ViewModel.SelectedSection?.Id, true, Path.GetFileNameWithoutExtension(file.FileName));
+            ViewModel.SelectedPage?.Page.Id, ViewModel.SelectedSection?.Id, true, Path.GetFileNameWithoutExtension(fileName));
         if (dialog.ShowDialog() != true) return;
         var destination = dialog.Destination!;
         var pages = dialog.SelectedPages;

@@ -19,6 +19,7 @@ public sealed class PaperTemplatePicker : UserControl
 
     private readonly Dictionary<PaperTemplate, RadioButton> _choices = [];
     private readonly Dictionary<PaperTemplate, TextBlock> _selectionMarks = [];
+    private readonly List<PaperVisual> _previews = [];
 
     public PaperTemplate SelectedTemplate
     {
@@ -55,7 +56,7 @@ public sealed class PaperTemplatePicker : UserControl
             Child = new Viewbox
             {
                 Stretch = Stretch.Uniform,
-                Child = new PaperVisual { Width = 793.700787, Height = 1122.519685, Template = template }
+                Child = Preview(template)
             }
         };
         content.Children.Add(paper);
@@ -102,6 +103,19 @@ public sealed class PaperTemplatePicker : UserControl
         group.Children.Add(choice);
     }
 
+    private PaperVisual Preview(PaperTemplate template)
+    {
+        var preview = new PaperVisual { Width = 793.700787, Height = 1122.519685, Template = template };
+        _previews.Add(preview);
+        return preview;
+    }
+
+    /// <summary>Shows every template on the chosen paper color and spacing, without rotation.</summary>
+    public void SetPreviewStyle(PaperStyle style)
+    {
+        foreach (var preview in _previews) preview.Appearance = style with { Rotation = 0 };
+    }
+
     public static string DisplayName(PaperTemplate template) => template switch
     {
         PaperTemplate.Plain => L.Text("Controls.Paper.Plain.Name"),
@@ -114,7 +128,7 @@ public sealed class PaperTemplatePicker : UserControl
         _ => template.ToString()
     };
 
-    private static Style ChoiceStyle()
+    internal static Style ChoiceStyle()
     {
         var style = new Style(typeof(RadioButton));
         style.Setters.Add(new Setter(ForegroundProperty, Brush("#24332F")));

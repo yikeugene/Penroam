@@ -24,7 +24,7 @@ public sealed class PagePreviewRenderer(IPdfService pdf, Func<string, Task<Asset
             var asset = await loadAsset(image.AssetId);
             using var stream = new MemoryStream(asset.Bytes, false);
             var bitmap = new BitmapImage(); bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.DecodePixelWidth = Math.Clamp((int)Math.Ceiling(image.Width * scale), 1, 1600);
+            bitmap.DecodePixelWidth = Math.Clamp((int)Math.Ceiling(PageAppearance.ImageSourceRect(image).Width * scale), 1, 1600);
             bitmap.StreamSource = stream; bitmap.EndInit(); bitmap.Freeze();
             images.Add((image, bitmap));
         }
@@ -36,10 +36,18 @@ public sealed class PagePreviewRenderer(IPdfService pdf, Func<string, Task<Asset
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, page.Width, page.Height)));
             dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, page.Width, page.Height));
             dc.DrawImage(background, PageExtensionService.GetPdfBounds(page));
-            foreach (var image in images) dc.DrawImage(image.Image, new Rect(image.Placement.X, image.Placement.Y, image.Placement.Width, image.Placement.Height));
+            foreach (var (placement, picture) in images)
+            {
+                // Rotated about its center and clipped to its crop, as in the editor.
+                dc.PushTransform(new MatrixTransform(PageAppearance.ItemRotation(placement)));
+                dc.PushClip(new RectangleGeometry(new Rect(placement.X, placement.Y, placement.Width, placement.Height)));
+                dc.DrawImage(picture, PageAppearance.ImageSourceRect(placement));
+                dc.Pop(); dc.Pop();
+            }
             foreach (var text in page.Texts)
             {
                 if (string.IsNullOrEmpty(text.Text)) continue;
+                dc.PushTransform(new MatrixTransform(PageAppearance.ItemRotation(text)));
                 var formatted = new FormattedText(text.Text, CultureInfo.GetCultureInfo("zh-HK"), FlowDirection.LeftToRight,
                     new Typeface(new FontFamily(text.FontFamily), text.Italic ? FontStyles.Italic : FontStyles.Normal,
                         text.Bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal), text.FontSize,
@@ -50,7 +58,7 @@ public sealed class PagePreviewRenderer(IPdfService pdf, Func<string, Task<Asset
                     TextAlignment = text.Alignment switch { NoteTextAlignment.Center => TextAlignment.Center, NoteTextAlignment.Right => TextAlignment.Right, _ => TextAlignment.Left }
                 };
                 dc.PushClip(new RectangleGeometry(new Rect(text.X, text.Y, text.Width, text.Height)));
-                dc.DrawText(formatted, new Point(text.X + NoteTextLayout.HorizontalInset, text.Y)); dc.Pop();
+                dc.DrawText(formatted, new Point(text.X + NoteTextLayout.HorizontalInset, text.Y)); dc.Pop(); dc.Pop();
             }
             if (page.InkData.Length > 0)
             {

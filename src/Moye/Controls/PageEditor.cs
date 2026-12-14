@@ -47,6 +47,7 @@ public sealed partial class PageEditor : Grid
     private double _width = 3;
     private bool _pressureSensitivity = true, _smoothing = true, _exactWidth, _eraseHighlightOnly;
     private double _opacity = 1, _eraserSize = 20;
+    private ShapeKind _shapeKind = ShapeKind.Rectangle;
 
     public NotePage Page { get; private set; }
     public PenInkCanvas InkCanvas => _ink;
@@ -54,7 +55,7 @@ public sealed partial class PageEditor : Grid
     public bool HasTextOverflow => SelectedText is { } text && _overflowingTexts.Contains(text.Id);
     public bool IsTextComposing => _composingTexts.Count > 0;
     public bool IsPenDown => _ink.IsPenDown || _objectPenDown;
-    public bool IsInputActive => _selectionDrag is not null || IsPenDown || IsTextComposing || _ink.IsMouseCaptureWithin || _ink.IsStylusCaptureWithin || _frames.Any(f => f.IsMouseCaptureWithin || f.IsStylusCaptureWithin);
+    public bool IsInputActive => _selectionDrag is not null || _rotationDrag is not null || IsPenDown || IsTextComposing || _ink.IsMouseCaptureWithin || _ink.IsStylusCaptureWithin || _frames.Any(f => f.IsMouseCaptureWithin || f.IsStylusCaptureWithin);
     public event EventHandler? ContentChanged;
     public event EventHandler? VisualContentChanged;
     public event EventHandler? PenContactChanged;
@@ -71,6 +72,7 @@ public sealed partial class PageEditor : Grid
         Children.Add(_paper);
         Children.Add(_items);
         Children.Add(_ink);
+        Children.Add(_overlay);
         Children.Add(_linePreview);
         Children.Add(_eraserPreview);
         _ink.StraightLinePreviewChanged += (_, _) => _linePreview.SetStroke(_ink.StraightLinePreview);
@@ -82,7 +84,7 @@ public sealed partial class PageEditor : Grid
             if (IsInputActive) return;
             CommitPendingEdits();
         };
-        _ink.StrokeCollected += (_, _) => { MarkInkDirty(); FlushChanges(); };
+        _ink.StrokeCollected += (_, e) => StrokeCollectedByPen(e.Stroke);
         _ink.StrokeErased += (_, _) => MarkInkDirty();
         _ink.StrokeErasing += (_, e) => { if (_eraseHighlightOnly && !e.Stroke.DrawingAttributes.IsHighlighter) e.Cancel = true; };
         _ink.SelectionMoved += (_, _) => CompleteSelectionTransform();
@@ -91,8 +93,10 @@ public sealed partial class PageEditor : Grid
         _ink.SelectionResizing += (_, e) => e.NewRectangle = ConstrainSelection(e.NewRectangle);
         _ink.InputCompleted += (_, _) => FlushChanges();
         _ink.PenContactChanged += (_, _) => PenContactChanged?.Invoke(this, EventArgs.Empty);
-        _ink.SelectionChanged += (_, _) => UpdateMixedSelection();
+        _ink.SelectionChanged += (_, _) => { UpdateMixedSelection(); if (!ExpandSelectionToGroups()) UpdateSelectionOverlay(); };
         InitializeSelectionDragging();
+        InitializeArranging();
+        InitializeGuides();
         _items.MouseLeftButtonDown += (_, e) =>
         {
             if (PenInkCanvas.IsTouch(e.StylusDevice)) return;
@@ -135,6 +139,8 @@ public sealed partial class PageEditor : Grid
             Width = Math.Max(1, page.Width);
             Height = Math.Max(1, page.Height);
             _paper.Template = page.Template;
+            _paper.Appearance = page.Pdf is null ? PaperStyle.Of(page) : PaperStyle.Default;
+            Background = page.Pdf is null && _paper.Appearance.Background != Colors.White ? new SolidColorBrush(_paper.Appearance.Background) : Brushes.White;
             _paper.PdfBackground = null;
             _paper.PdfBounds = Moye.Services.PageExtensionService.GetPdfBounds(page);
             _paper.PaperLayout = page.PaperLayout;
@@ -155,6 +161,7 @@ public sealed partial class PageEditor : Grid
             ApplyTool();
         }
         finally { _loading = false; }
+        UpdateSelectionOverlay();
     }
 
     public void SetTool(InkTool tool, Color color, double width)
@@ -166,6 +173,13 @@ public sealed partial class PageEditor : Grid
         ApplyTool();
     }
 
+    /// <summary>The shape drawn by the Shape tool.</summary>
+    public ShapeKind ShapeKind
+    {
+        get => _shapeKind;
+        set { if (_shapeKind == value || !Enum.IsDefined(value)) return; _shapeKind = value; ApplyTool(); }
+    }
+
     private void ApplyTool()
     {
         _ink.DefaultDrawingAttributes = new DrawingAttributes
@@ -174,10 +188,11 @@ public sealed partial class PageEditor : Grid
             Width = _tool == InkTool.Highlighter && !_exactWidth ? Math.Max(12, _width * 4) : _width,
             Height = _tool == InkTool.Highlighter && !_exactWidth ? Math.Max(12, _width * 4) : _width,
             IsHighlighter = _tool == InkTool.Highlighter,
-            IgnorePressure = !_pressureSensitivity || (_tool == InkTool.Highlighter && !_exactWidth),
-            FitToCurve = _smoothing,
+            IgnorePressure = !_pressureSensitivity || _tool == InkTool.Shape || (_tool == InkTool.Highlighter && !_exactWidth),
+            FitToCurve = _smoothing && _tool != InkTool.Shape,
             StylusTip = _tool == InkTool.Highlighter ? StylusTip.Rectangle : StylusTip.Ellipse
         };
+        _ink.ShapeMode = _tool == InkTool.Shape ? _shapeKind : null;
         _ink.SetEraserShape(new EllipseStylusShape(_eraserSize, _eraserSize));
         // InkCanvas.Select changes EditingMode even when clearing a selection.
         // Clear first, then apply the requested tool so erasers stay erasers.
@@ -191,7 +206,7 @@ public sealed partial class PageEditor : Grid
         }
         _ink.SetRequestedMode(_tool switch
         {
-            InkTool.Pen or InkTool.Highlighter => InkCanvasEditingMode.Ink,
+            InkTool.Pen or InkTool.Highlighter or InkTool.Shape => InkCanvasEditingMode.Ink,
             InkTool.StrokeEraser => InkCanvasEditingMode.EraseByStroke,
             InkTool.PointEraser => InkCanvasEditingMode.EraseByPoint,
             InkTool.Lasso => InkCanvasEditingMode.Select,
@@ -217,6 +232,7 @@ public sealed partial class PageEditor : Grid
         if (!editObjects && _tool != InkTool.Lasso) SelectItem(null);
         if (_tool == InkTool.Lasso) UpdateMixedSelection();
         Cursor = _tool == InkTool.Hand ? Cursors.Hand : Cursors.Arrow;
+        UpdateSelectionOverlay();
     }
 
     public void SetPdfBackground(BitmapSource source)
@@ -231,7 +247,12 @@ public sealed partial class PageEditor : Grid
         return Task.CompletedTask;
     }
 
-    public void RefreshPaper() { _paper.Template = Page.Template; _paper.InvalidateVisual(); }
+    public void RefreshPaper()
+    {
+        _paper.Template = Page.Template;
+        _paper.Appearance = Page.Pdf is null ? PaperStyle.Of(Page) : PaperStyle.Default;
+        _paper.InvalidateVisual();
+    }
 
     private sealed class StrokePreviewVisual : FrameworkElement
     {
@@ -506,7 +527,7 @@ public sealed partial class PageEditor : Grid
 
     private void FlushChanges()
     {
-        if (_loading || _selectionDrag is not null || _updatingSelectionDrag || (!_inkDirty && !_contentDirty)) return;
+        if (_loading || _selectionDrag is not null || _rotationDrag is not null || _updatingSelectionDrag || (!_inkDirty && !_contentDirty)) return;
         _editTimer.Stop();
         if (_inkDirty)
         {
@@ -690,14 +711,15 @@ public sealed partial class PageEditor : Grid
 
     private NoteItemFrame AddImageFrame(NoteImage image, BitmapSource? preview = null)
     {
-        var picture = new Image { Stretch = Stretch.Fill, SnapsToDevicePixels = true };
+        var picture = new CroppedImageView();
+        picture.ShowCrop(image);
         var frame = AddFrame(image, picture, image.X, image.Y, image.Width, image.Height);
         if (preview is not null) picture.Source = preview;
         else _ = LoadImageAsync(picture, image.AssetId, _generation);
         return frame;
     }
 
-    private async Task LoadImageAsync(Image target, string assetId, int generation)
+    private async Task LoadImageAsync(CroppedImageView target, string assetId, int generation)
     {
         try
         {
@@ -742,6 +764,7 @@ public sealed partial class PageEditor : Grid
         Canvas.SetTop(frame, y);
         _frames.Add(frame);
         _items.Children.Add(frame);
+        ShowRotation(frame);
         AddSelectionProxy(frame);
         frame.Selected += (_, _) => SelectItem(frame);
         frame.GeometryChanged += (_, _) =>
@@ -759,6 +782,7 @@ public sealed partial class PageEditor : Grid
             }
             MarkContentDirty();
             UpdateSelectionProxy(frame);
+            if (frame.IsSelected) UpdateSelectionOverlay();
         };
         frame.EditCompleted += (_, _) => FlushChanges();
         return frame;
@@ -775,6 +799,7 @@ public sealed partial class PageEditor : Grid
         _selectedItem?.SetSelected(true);
         if (SelectedText is { } text) _lastTextId = text.Id;
         if (previousText is not null || SelectedText is not null) NotifyTextSelectionChanged();
+        UpdateSelectionOverlay();
     }
 
     private void NotifyTextSelectionChanged()
@@ -851,7 +876,9 @@ public sealed partial class PageEditor : Grid
     {
         // Pointer feedback is not page content, including the active-input fallback.
         var feedbackVisibility = _eraserPreview.Visibility;
+        var overlayVisibility = _overlay.Visibility;
         _eraserPreview.Visibility = Visibility.Hidden;
+        _overlay.Visibility = Visibility.Hidden;
         try
         {
             if (ActualWidth <= 0 || ActualHeight <= 0)
@@ -869,7 +896,7 @@ public sealed partial class PageEditor : Grid
             bitmap.Freeze();
             return bitmap;
         }
-        finally { _eraserPreview.Visibility = feedbackVisibility; }
+        finally { _eraserPreview.Visibility = feedbackVisibility; _overlay.Visibility = overlayVisibility; }
     }
 
     private static Brush BrushFrom(string color)

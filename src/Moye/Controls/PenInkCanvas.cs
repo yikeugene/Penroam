@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Ink;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Moye.Models;
 
 namespace Moye.Controls;
 
@@ -22,8 +23,26 @@ public sealed partial class PenInkCanvas : InkCanvas
     private StylusDevice? _writingDevice;
     private readonly HoldToStraightenSession _straightening = new();
     private readonly DispatcherTimer _holdTimer;
+    private ShapeKind? _shapeMode;
+    private Stroke? _shapeTemplate;
+    private Point _shapeStart, _shapeEnd;
+    private IInkGuideSnap? _guide;
+    private readonly List<Point> _guidePoints = [];
+
+    /// <summary>
+    /// Asked at pen-down with the page point, display zoom and ink width. A returned snap
+    /// makes the stroke follow a ruler or protractor; null leaves ordinary ink.
+    /// </summary>
+    public Func<Point, double, double, IInkGuideSnap?>? GuideSnap { get; set; }
     public bool IsPenDown => _isPenDown;
+    /// <summary>Live preview of a straightened line, recognized shape or Shape-tool drag.</summary>
     public Stroke? StraightLinePreview { get; private set; }
+    /// <summary>When set, pen and mouse drags draw this ideal shape instead of freehand ink.</summary>
+    public ShapeKind? ShapeMode
+    {
+        get => _shapeMode;
+        set { if (_shapeMode == value) return; FinishInput(); _shapeMode = value; }
+    }
     public event EventHandler? StraightLinePreviewChanged;
     public bool HoldToStraightenEnabled
     {
@@ -98,7 +117,10 @@ public sealed partial class PenInkCanvas : InkCanvas
             EditingMode = _requestedMode;
             SetPenContact(true);
             if (!e.StylusDevice.Inverted && _requestedMode == InkCanvasEditingMode.Ink)
-                BeginStraightening(e.GetStylusPoints(this), e.StylusDevice);
+            {
+                if (_shapeMode is not null) BeginShape(e.GetStylusPoints(this), e.StylusDevice);
+                else if (!BeginGuide(e.GetStylusPoints(this), e.StylusDevice)) BeginStraightening(e.GetStylusPoints(this), e.StylusDevice);
+            }
         }
         base.OnPreviewStylusDown(e);
     }
@@ -106,7 +128,7 @@ public sealed partial class PenInkCanvas : InkCanvas
     protected override void OnPreviewStylusMove(StylusEventArgs e)
     {
         if (IsTouch(e.StylusDevice) && _isPenDown) e.Handled = true;
-        else if (_writingDevice == e.StylusDevice && !e.InAir) TrackStraightening(e.GetStylusPoints(this));
+        else if (_writingDevice == e.StylusDevice && !e.InAir) { TrackShape(e.GetStylusPoints(this)); TrackGuide(e.GetStylusPoints(this)); TrackStraightening(e.GetStylusPoints(this)); }
         base.OnPreviewStylusMove(e);
     }
 
@@ -124,6 +146,8 @@ public sealed partial class PenInkCanvas : InkCanvas
         else if (_writingDevice == e.StylusDevice)
         {
             // Take the release position before the native class handler commits.
+            TrackShape(e.GetStylusPoints(this));
+            TrackGuide(e.GetStylusPoints(this));
             TrackStraightening(e.GetStylusPoints(this));
             _holdTimer.Stop();
         }
@@ -139,7 +163,11 @@ public sealed partial class PenInkCanvas : InkCanvas
             _inputRevision++;
             EditingMode = _requestedMode;
             _mouseDown = true;
-            if (_requestedMode == InkCanvasEditingMode.Ink) BeginStraightening(MousePoints(e), null);
+            if (_requestedMode == InkCanvasEditingMode.Ink)
+            {
+                if (_shapeMode is not null) BeginShape(MousePoints(e), null);
+                else if (!BeginGuide(MousePoints(e), null)) BeginStraightening(MousePoints(e), null);
+            }
         }
         base.OnPreviewMouseDown(e);
     }
@@ -147,7 +175,7 @@ public sealed partial class PenInkCanvas : InkCanvas
     protected override void OnPreviewMouseMove(MouseEventArgs e)
     {
         if (IsTouch(e.StylusDevice)) e.Handled = true;
-        else if (e.StylusDevice is null && _mouseDown && e.LeftButton == MouseButtonState.Pressed) TrackStraightening(MousePoints(e));
+        else if (e.StylusDevice is null && _mouseDown && e.LeftButton == MouseButtonState.Pressed) { TrackShape(MousePoints(e)); TrackGuide(MousePoints(e)); TrackStraightening(MousePoints(e)); }
         base.OnPreviewMouseMove(e);
     }
 
@@ -156,6 +184,8 @@ public sealed partial class PenInkCanvas : InkCanvas
         if (IsTouch(e.StylusDevice)) e.Handled = true;
         else if (e.StylusDevice is null && _mouseDown && e.ChangedButton == MouseButton.Left)
         {
+            TrackShape(MousePoints(e));
+            TrackGuide(MousePoints(e));
             TrackStraightening(MousePoints(e));
             _holdTimer.Stop();
         }
@@ -216,23 +246,96 @@ public sealed partial class PenInkCanvas : InkCanvas
 
     protected override void OnStrokeCollected(InkCanvasStrokeCollectedEventArgs e)
     {
-        if (_straightening.IsStraightened)
+        // Mutate the just-collected instance before subscribers serialize it.
+        // This avoids adding a second stroke or recording a rough intermediate.
+        Stroke? replacement = null;
+        if (_shapeTemplate is not null && _shapeMode is { } kind)
         {
-            // Mutate the just-collected instance before subscribers serialize it.
-            // This avoids adding a second stroke or recording a rough intermediate.
-            var line = HoldToStraightenSession.CreateStraightStroke(e.Stroke,
-                _straightening.StartPoint, _straightening.EndPoint);
-            e.Stroke.DrawingAttributes = line.DrawingAttributes;
-            e.Stroke.StylusPoints = line.StylusPoints;
+            // A tap with the Shape tool stays the native dot rather than a zero-size shape.
+            var end = e.Stroke.StylusPoints[^1];
+            var final = new Point(end.X, end.Y);
+            if ((final - _shapeStart).Length >= MinimumShapeSize)
+                replacement = ShapeGeometry.CreateStroke(e.Stroke, ShapeGeometry.Outline(kind, _shapeStart, final, ConstrainShape));
+        }
+        else if (_guide is { } guide && _guideTemplate is not null)
+        {
+            var outline = guide.Outline(e.Stroke.StylusPoints.Select(point => new Point(point.X, point.Y)).ToArray());
+            if (outline.Count > 0) replacement = ShapeGeometry.CreateStroke(e.Stroke, outline);
+        }
+        else if (_straightening.IsStraightened) replacement = _straightening.CreateRecognizedStroke(e.Stroke);
+        if (replacement is not null)
+        {
+            e.Stroke.DrawingAttributes = replacement.DrawingAttributes;
+            e.Stroke.StylusPoints = replacement.StylusPoints;
         }
         EndStraightening();
         base.OnStrokeCollected(e);
+    }
+
+    public const double MinimumShapeSize = 2;
+    private static bool ConstrainShape => Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+
+    private void BeginShape(StylusPointCollection points, StylusDevice? device)
+    {
+        EndStraightening();
+        if (points.Count == 0) return;
+        _writingDevice = device;
+        _shapeTemplate = new Stroke(points.Clone(), DefaultDrawingAttributes.Clone());
+        _shapeStart = _shapeEnd = new Point(points[0].X, points[0].Y);
+        // Show only the ideal shape while dragging; the native stroke is replaced once.
+        if (DynamicRenderer is not null) { DynamicRenderer.Enabled = false; _rendererSuspended = true; }
+    }
+
+    private Stroke? _guideTemplate;
+
+    private double DisplayScale()
+    {
+        if (VisualTreeHelper.GetParent(this) is not FrameworkElement parent) return 1;
+        var matrix = parent.LayoutTransform.Value;
+        var scale = Math.Sqrt(matrix.M11 * matrix.M11 + matrix.M12 * matrix.M12);
+        return double.IsFinite(scale) && scale > 0 ? scale : 1;
+    }
+
+    /// <summary>Starts a ruler or protractor stroke when the pen lands on a guide's edge.</summary>
+    private bool BeginGuide(StylusPointCollection points, StylusDevice? device)
+    {
+        if (GuideSnap is null || points.Count == 0) return false;
+        var start = new Point(points[0].X, points[0].Y);
+        if (GuideSnap(start, DisplayScale(), DefaultDrawingAttributes.Width) is not { } guide) return false;
+        EndStraightening();
+        _writingDevice = device;
+        _guide = guide;
+        _guideTemplate = new Stroke(points.Clone(), DefaultDrawingAttributes.Clone());
+        _guidePoints.AddRange(points.Select(point => new Point(point.X, point.Y)));
+        // Show only the guided line while drawing; the native stroke is replaced once.
+        if (DynamicRenderer is not null) { DynamicRenderer.Enabled = false; _rendererSuspended = true; }
+        return true;
+    }
+
+    private void TrackGuide(StylusPointCollection points)
+    {
+        if (_guide is null || _guideTemplate is null || points.Count == 0) return;
+        _guidePoints.AddRange(points.Select(point => new Point(point.X, point.Y)));
+        var outline = _guide.Outline(_guidePoints);
+        StraightLinePreview = outline.Count == 0 ? null : ShapeGeometry.CreateStroke(_guideTemplate, outline);
+        StraightLinePreviewChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void TrackShape(StylusPointCollection points)
+    {
+        if (_shapeTemplate is null || _shapeMode is not { } kind || points.Count == 0) return;
+        _shapeEnd = new Point(points[^1].X, points[^1].Y);
+        StraightLinePreview = (_shapeEnd - _shapeStart).Length < MinimumShapeSize ? null
+            : ShapeGeometry.CreateStroke(_shapeTemplate, ShapeGeometry.Outline(kind, _shapeStart, _shapeEnd, ConstrainShape));
+        StraightLinePreviewChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void EndStraightening()
     {
         _holdTimer.Stop();
         _straightening.Abort();
+        _shapeTemplate = null;
+        _guide = null; _guideTemplate = null; _guidePoints.Clear();
         _writingDevice = null;
         if (_rendererSuspended)
         {

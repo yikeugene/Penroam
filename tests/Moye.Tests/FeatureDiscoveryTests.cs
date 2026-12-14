@@ -23,7 +23,7 @@ public sealed class FeatureDiscoveryTests(PageSpreadTestApplication application)
         ("Search", "search-content search-appearance bookmarks go-to-page back-to-page"),
         ("Study", "mark-question question-inbox resume-hint resume-thinking new-practice practice-attempts restore-region"),
         ("View", "single-page two-pages fit-page fit-width actual-size zoom-in zoom-out sidebar focus-mode paper-only reference-view workspace-settings"),
-        ("Tools", "pen highlighter eraser lasso type select pen-settings manage-pens eraser-settings text-formatting selection-actions undo redo"),
+        ("Tools", "pen highlighter eraser lasso type select shape pen-settings manage-pens eraser-settings text-formatting selection-actions undo redo"),
         ("Backup", "save-now retry-save backup-notebook backup-all restore-backup backup-recovery automatic-backups"),
         ("Help", "check-updates writing-settings-warning keyboard-help pan-touch-help typing-help autosave-help document-help isolated-library-help")
     ];
@@ -31,16 +31,17 @@ public sealed class FeatureDiscoveryTests(PageSpreadTestApplication application)
     private static readonly (string Parent, string Ids)[] ChildInventory =
     [
         ("find-notebook", "clear-library-search"),
-        ("page-actions", "rename-page bookmark-page duplicate-page move-page-up move-page-down move-page-section delete-page"),
+        ("page-actions", "rename-page bookmark-page duplicate-page move-page-up move-page-down move-page-section delete-page rotate-page-right rotate-page-left"),
         ("section-actions", "rename-section move-section-up move-section-down delete-section"),
         ("manage-pages", "transfer-pages"),
         ("export-pdf", "a4-export export-overflow export-completion"),
         ("workspace-settings", "two-finger-navigation zoom-lock compact-toolbar focus-docking"),
-        ("pen-settings", "ink-color more-colors ink-width draw-hold save-pen-preset"),
+        ("pen-settings", "ink-color more-colors ink-width draw-hold scribble-erase circle-select save-pen-preset"),
+        ("shape", "ruler protractor"),
         ("manage-pens", "pen-opacity pressure smoothing favorite-pens favorite-1 favorite-2 favorite-3 favorite-4 favorite-5 favorite-6 favorite-7 favorite-8 favorite-9"),
         ("eraser-settings", "pixel-eraser stroke-eraser eraser-size erase-highlighter-only"),
         ("text-formatting", "add-text-box text-font text-size text-bold text-italic text-color text-alignment bullet-list numbered-list continue-text finish-typing"),
-        ("selection-actions", "select-all copy-selection cut-selection paste duplicate-selection delete-selection nudge-left nudge-right nudge-up nudge-down"),
+        ("selection-actions", "select-all copy-selection cut-selection paste duplicate-selection delete-selection rotate-selection-left rotate-selection-right group-selection ungroup-selection crop-image lock-image unlock-images nudge-left nudge-right nudge-up nudge-down"),
         ("backup-recovery", "recover-drafts recently-deleted"),
         ("automatic-backups", "backup-folder backup-interval backup-retention")
     ];
@@ -454,9 +455,10 @@ public sealed class FeatureDiscoveryTests(PageSpreadTestApplication application)
         // Apply only focus chrome; never maximize or show the detached Window.
         Set(fixture.Window, "_focusMode", true);
         Invoke(fixture.Window, "ApplyFocusChrome"); fixture.Layout();
+        Invoke(fixture.Window, "FocusMoreClick", fixture.Window, new RoutedEventArgs()); fixture.Layout();
         var button = Find<Button>(fixture, "FocusAllToolsButton");
         Assert.Same(button, Keyboard.Focus(button));
-        Assert.True(Find<FrameworkElement>(fixture, "FocusWritingTools").IsKeyboardFocusWithin);
+        Assert.True(Find<FrameworkElement>(fixture, "FocusToolbar").IsKeyboardFocusWithin);
         var tool = Get<InkTool>(fixture.Window, "_tool");
         var args = fixture.PreviewWindowKey(key, button);
         Assert.False(args.Handled);

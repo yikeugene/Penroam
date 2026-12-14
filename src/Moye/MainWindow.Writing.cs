@@ -35,6 +35,7 @@ public partial class MainWindow
     {
         _preferencesTimer.Tick += async (_, _) => { _preferencesTimer.Stop(); await SavePreferencesAsync(); };
         ApplyPreset(_preferences.Presets[0], false);
+        PaperOptions.OptionsChanged += (_, _) => SyncPaperPreviewStyle();
     }
 
     private async Task LoadPreferencesAsync()
@@ -47,9 +48,12 @@ public partial class MainWindow
         {
             _eraserTool = _preferences.EraserTool;
             HoldToStraightenToggle.IsChecked = _preferences.HoldToStraightenEnabled;
+            ScribbleEraseToggle.IsChecked = _preferences.ScribbleToErase;
+            CircleSelectToggle.IsChecked = _preferences.CircleToSelect;
             EraserSizeSlider.Value = _preferences.EraserSize;
             HighlightOnlyToggle.IsChecked = _preferences.EraseHighlightOnly;
             ApplyPreset(_preferences.Presets.FirstOrDefault(p => p.Id == _preferences.LastPresetId) ?? _preferences.Presets[0], false);
+            UpdateShapeUi();
         }
         finally { _syncingPreferences = false; }
         if (result.LocalizedWarning is { } warning) ShowPreferencesWarning(warning);
@@ -67,6 +71,8 @@ public partial class MainWindow
         }
         _preferences.EraserTool = _eraserTool;
         _preferences.HoldToStraightenEnabled = HoldToStraightenToggle.IsChecked == true;
+        _preferences.ScribbleToErase = ScribbleEraseToggle.IsChecked == true;
+        _preferences.CircleToSelect = CircleSelectToggle.IsChecked == true;
         _preferences.EraserSize = EraserSizeSlider.Value;
         _preferences.EraseHighlightOnly = HighlightOnlyToggle.IsChecked == true;
         _preferencesRevision++; _preferencesTimer.Stop(); _preferencesTimer.Start();
@@ -145,6 +151,10 @@ public partial class MainWindow
         editor.ConfigureWriting(_workingPreset, _preferences.EraserSize, _preferences.EraseHighlightOnly);
         editor.SetTool(_tool, _color, EffectiveWidth());
         editor.InkCanvas.HoldToStraightenEnabled = HoldToStraightenToggle.IsChecked == true;
+        editor.ShapeKind = _preferences.ShapeKind;
+        editor.ScribbleToErase = _preferences.ScribbleToErase;
+        editor.CircleToSelect = _preferences.CircleToSelect;
+        ApplyGuides(editor);
         editor.InkCanvas.EditingModeInverted = _eraserTool == InkTool.StrokeEraser ? InkCanvasEditingMode.EraseByStroke : InkCanvasEditingMode.EraseByPoint;
     }
 

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Moye.Models;
+using Moye.Services;
 using Moye.ViewModels;
 
 namespace Moye;
@@ -68,6 +69,8 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         Add("Shell.PaperStyleMenu", "\uE790", PageSettingsClick);
         Add("Shell.ExtendPageMenu", "\uE740", ExtendPageClick);
+        Add("Shell.RotatePageRight", "\uE7AD", RotatePageRightClick, PageRotation.CanRotate(page.Page));
+        Add("Shell.RotatePageLeft", "\uE7AD", RotatePageLeftClick, PageRotation.CanRotate(page.Page));
         menu.Items.Add(new Separator());
         Add("Shell.MarkQuestionMenu", "\uE897", AddStudyQuestionClick);
         Add("Shell.ResumeHintMenu", "\uE70B", SetResumeHintClick);
@@ -155,6 +158,18 @@ public partial class MainWindow
         finally { _suppressPageSelection = previous; }
         return true;
     }
+
+    private void RotatePageRightClick(object sender, RoutedEventArgs e) => RotatePage(sender, true);
+    private void RotatePageLeftClick(object sender, RoutedEventArgs e) => RotatePage(sender, false);
+
+    private void RotatePage(object? sender, bool clockwise)
+    {
+        if (CapturePageActionTarget(sender) is { } target) RotatePage(target, clockwise);
+    }
+
+    /// <summary>Turns an ordinary page with all of its content; PDF and practice pages keep their orientation.</summary>
+    private void RotatePage(PageActionTarget target, bool clockwise)
+        => RunPageAction(target, () => { if (ViewModel.RotatePage(clockwise)) ViewModel.SetStatus(clockwise ? "Shell.PageRotatedRight" : "Shell.PageRotatedLeft"); });
 
     private void RunPageAction(object sender, Action action)
     {

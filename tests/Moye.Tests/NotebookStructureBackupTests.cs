@@ -34,7 +34,7 @@ public sealed class NotebookStructureBackupTests
         var path = Path.Combine(sourceDirectory.Root, "hierarchy.moye");
         await new BackupService(source).ExportAsync(path, [document]);
         using (var archive = ZipFile.OpenRead(path))
-            Assert.Equal(5, ReadJson(archive.GetEntry("manifest.json")!)["version"]!.GetValue<int>());
+            Assert.Equal(6, ReadJson(archive.GetEntry("manifest.json")!)["version"]!.GetValue<int>());
         var restored = Assert.Single(await new BackupService(destination).ImportAsync(path));
         Assert.Equal(new[] { first.Title, empty.Title, second.Title }, restored.Sections.Select(section => section.Title));
         Assert.All(restored.Sections, section => Assert.DoesNotContain(section.Id, document.Sections.Select(original => original.Id)));
@@ -54,6 +54,46 @@ public sealed class NotebookStructureBackupTests
         Assert.Equal(restored.Pages.Select(page => page.SectionId), reopened.Pages.Select(page => page.SectionId));
         Assert.Equal(new[] { b, a }, document.Pages); // Export normalized a snapshot, not the editable caller.
         Assert.Equal(first.Id, (await source.LoadAsync(document.Id))!.Sections[0].Id);
+    }
+
+    [Fact]
+    public async Task V5BackupRestoresFreeTypingAndUncroppedImagesWithoutFormatSixFields()
+    {
+        using var directory = new StorageTestDirectory();
+        using var repository = new SqliteNotebookRepository(directory.DatabasePath);
+        var asset = await repository.PutAssetAsync("photo.png", "image/png", [4, 2]);
+        var page = new NotePage
+        {
+            Template = PaperTemplate.Meeting,
+            Texts = [new NoteText { Text = "Meeting notes", IsFreeFlow = true, LineSpacing = 32 }],
+            Images = [new NoteImage { AssetId = asset.Id }]
+        };
+        var backup = new BackupService(repository);
+        var path = Path.Combine(directory.Root, "v5.moye");
+        await backup.ExportAsync(path, [new NotebookDocument { Pages = [page] }]);
+        Rewrite(path, document =>
+        {
+            var legacy = document["pages"]![0]!.AsObject();
+            foreach (var key in new[] { "paperColor", "paperSpacing", "paperRotation" }) legacy.Remove(key);
+            foreach (var key in new[] { "rotation", "groupId" }) legacy["texts"]![0]!.AsObject().Remove(key);
+            foreach (var key in new[] { "rotation", "groupId", "cropX", "cropY", "cropWidth", "cropHeight", "locked" })
+                legacy["images"]![0]!.AsObject().Remove(key);
+        }, version: 5);
+
+        var restored = Assert.Single(Assert.Single(await backup.ImportAsync(path)).Pages);
+        Assert.NotEqual(page.Id, restored.Id);
+        Assert.Equal(PaperTemplate.Meeting, restored.Template);
+        Assert.Null(restored.PaperColor);
+        Assert.Equal(0, restored.PaperRotation);
+        Assert.Equal(0, restored.PaperSpacing);
+        var text = Assert.Single(restored.Texts);
+        Assert.Equal(page.Texts[0] with { Id = text.Id }, text);
+        var image = Assert.Single(restored.Images);
+        Assert.Equal(asset.Id, image.AssetId);
+        Assert.False(image.Locked);
+        Assert.Null(image.GroupId);
+        Assert.Equal(0, image.Rotation);
+        Assert.Equal((0d, 0d, 1d, 1d), (image.CropX, image.CropY, image.CropWidth, image.CropHeight));
     }
 
     [Fact]

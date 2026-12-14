@@ -79,6 +79,7 @@ public sealed partial class PageEditor
         _selectionDrag = new(point, _ink.GetSelectionBounds(),
             _selectedFrames.Select(frame => new DragFrame(frame, Canvas.GetLeft(frame), Canvas.GetTop(frame))).ToArray(),
             _ink.GetSelectedStrokes().Select(stroke => new DragStroke(stroke, stroke.StylusPoints.Clone())).ToArray());
+        UpdateSelectionOverlay();
     }
 
     private void UpdateSelectionDrag(Point point)
@@ -135,6 +136,7 @@ public sealed partial class PageEditor
         }
         if (_ink.IsMouseCaptured) _ink.ReleaseMouseCapture();
         if (changed) FlushChanges();
+        UpdateSelectionOverlay();
     }
 
     public bool CancelSelectionDrag()

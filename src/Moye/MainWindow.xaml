@@ -82,6 +82,7 @@
             <StackPanel x:Name="WritingTools" Orientation="Horizontal">
               <Button x:Name="PenButton" Tag="Pen" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.PenPressureHint}" AutomationProperties.Name="{loc:Loc Shell.Pen}"><Path Data="M16,2 L22,8 10,20 3,22 5,15 Z M5,15 L10,20 M14,4 L20,10" Style="{StaticResource ToolIcon}"/></Button>
               <Button x:Name="HighlighterButton" Tag="Highlighter" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.HighlighterHint}" AutomationProperties.Name="{loc:Loc Shell.Highlighter}"><Path Data="M12,3 L21,8 14,19 5,14 Z M7,15 L5,19 10,21 12,18 M3,23 L13,23 M10,6 L18,11" Style="{StaticResource ToolIcon}"/></Button>
+              <Button x:Name="ShapeButton" Tag="Shape" Style="{StaticResource ToolButton}" Click="ShapeToolClick" ToolTip="{loc:Loc Shell.ShapeHint}" AutomationProperties.Name="{loc:Loc Shell.Shapes}"><Path x:Name="ShapeButtonIcon" Data="M3,11 L13,11 13,21 3,21 Z M16,3 A6,6 0 1 1 15.99,3" Style="{StaticResource ToolIcon}"/></Button>
               <Button x:Name="EraserButton" Tag="PointEraser" Style="{StaticResource ToolButton}" Click="EraserToolClick" ToolTip="{loc:Loc Shell.PixelEraserHint}" AutomationProperties.Name="{loc:Loc Shell.Eraser}"><Path Data="M13,3 Q14,2 15,3 L22,10 Q23,11 22,12 L12,22 7,22 2,17 Q1,16 2,15 Z M7,10 L17,17 M12,22 L23,22" Style="{StaticResource ToolIcon}"/><Button.ContextMenu><ContextMenu><MenuItem Header="{loc:Loc Shell.PixelEraser}" Click="EraserMenuClick" Tag="PointEraser"/><MenuItem Header="{loc:Loc Shell.StrokeEraser}" Click="EraserMenuClick" Tag="StrokeEraser"/></ContextMenu></Button.ContextMenu></Button>
               <Button x:Name="LassoButton" Tag="Lasso" Style="{StaticResource ToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.LassoClipboardHint}" AutomationProperties.Name="{loc:Loc Shell.Lasso}"><Path Data="M8,20 C-1,17 0,4 12,3 C24,1 27,16 15,20 C8,23 4,21 6,17 C8,13 12,21 8,25" Style="{StaticResource ToolIcon}"/><Button.ContextMenu><ContextMenu><MenuItem Header="{loc:Loc Shell.CopySelection}" InputGestureText="Ctrl+C" Click="CopyInkClick"/><MenuItem Header="{loc:Loc Shell.CutSelection}" InputGestureText="Ctrl+X" Click="CutInkClick"/><MenuItem Header="{loc:Loc Shell.Paste}" InputGestureText="Ctrl+V" Click="PasteContentClick"/></ContextMenu></Button.ContextMenu></Button>
               <Button x:Name="TypeButton" Tag="Text" Style="{StaticResource ToolButton}" Click="TypeClick" ToolTip="{loc:Loc Shell.TypeHint}" AutomationProperties.Name="{loc:Loc Shell.Type}"><Path Data="M3,7 L3,3 23,3 23,7 M13,3 L13,23 M8,23 L18,23" Style="{StaticResource ToolIcon}"/></Button>
@@ -282,33 +283,41 @@
         </Border>
       </Grid>
     </Grid>
-    <!-- Keep tool input outside the paper viewport's pen and touch routes. -->
+    <!-- Floating writing tools for the paper-only and full-screen (tablet) layouts. They float
+         over the paper like a tablet app's toolbar, yet stay outside the viewport's pen and touch
+         routes. Drag the handle to dock them on any edge; tap it to move to the next edge. -->
     <Border x:Name="FocusToolbar" Grid.RowSpan="2" Panel.ZIndex="20" Visibility="Collapsed"
-            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,18,14,80" Padding="8"
-            Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="18" Effect="{StaticResource CardShadow}"
+            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12" Padding="4"
+            Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="26" Effect="{StaticResource CardShadow}"
             AutomationProperties.Name="{loc:Loc Shell.FocusWritingTools}">
-      <StackPanel x:Name="FocusWritingTools" Width="192">
-        <StackPanel x:Name="FocusPresetPanel" Orientation="Horizontal" HorizontalAlignment="Center"/>
-        <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel x:Name="FocusToolbarLayout" LastChildFill="True">
+        <StackPanel x:Name="FocusWritingTools" Orientation="Horizontal" DockPanel.Dock="Top">
+          <Button x:Name="FocusToolbarHandle" Style="{StaticResource FocusToolButton}" Content="&#xE76F;" FontFamily="Segoe Fluent Icons" FontSize="14" FontWeight="Normal" Foreground="{StaticResource MutedInk}" Cursor="SizeAll"
+                  Click="FocusToolbarHandleClick" PreviewMouseLeftButtonDown="FocusToolbarHandleDown" PreviewMouseMove="FocusToolbarHandleMove" PreviewMouseLeftButtonUp="FocusToolbarHandleUp" LostMouseCapture="FocusToolbarHandleLost"
+                  ToolTip="{loc:Loc Shell.MoveToolbarHint}" AutomationProperties.Name="{loc:Loc Shell.MoveToolbar}"/>
+          <Button x:Name="ExitFocusButton" Style="{StaticResource FocusToolButton}" Content="&#xE73F;" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" Click="ExitWritingModesClick" ToolTip="{loc:Loc Shell.RestoreWorkspace}" AutomationProperties.Name="{loc:Loc Shell.RestoreWorkspace}"/>
+          <Border Tag="FocusDivider" Width="1" Height="24" Margin="4,0" Background="{StaticResource Stroke}"/>
           <Button x:Name="FocusPenButton" Tag="Pen" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusPenHint}" AutomationProperties.Name="{loc:Loc Shell.FocusPen}"><Path Data="M16,2 L22,8 10,20 3,22 5,15 Z M5,15 L10,20 M14,4 L20,10" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusHighlighterButton" Grid.Column="1" Tag="Highlighter" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.HighlighterHint}" AutomationProperties.Name="{loc:Loc Shell.FocusHighlighter}"><Path Data="M12,3 L21,8 14,19 5,14 Z M7,15 L5,19 10,21 12,18 M3,23 L13,23 M10,6 L18,11" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusEraserButton" Grid.Column="2" Tag="PointEraser" Style="{StaticResource FocusToolButton}" Click="EraserToolClick" ToolTip="{loc:Loc Shell.FocusEraserHint}" AutomationProperties.Name="{loc:Loc Shell.FocusEraser}"><Path Data="M13,3 Q14,2 15,3 L22,10 Q23,11 22,12 L12,22 7,22 2,17 Q1,16 2,15 Z M7,10 L17,17 M12,22 L23,22" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusLassoButton" Grid.Column="3" Tag="Lasso" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusLassoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusLasso}"><Path Data="M8,20 C-1,17 0,4 12,3 C24,1 27,16 15,20 C8,23 4,21 6,17 C8,13 12,21 8,25" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusTypeButton" Grid.Row="1" Tag="Text" Style="{StaticResource FocusToolButton}" Click="TypeClick" ToolTip="{loc:Loc Shell.FocusTypeHint}" AutomationProperties.Name="{loc:Loc Shell.FocusType}"><Path Data="M3,7 L3,3 23,3 23,7 M13,3 L13,23 M8,23 L18,23" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusSelectButton" Grid.Row="1" Grid.Column="1" Tag="Select" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusSelectHint}" AutomationProperties.Name="{loc:Loc Shell.FocusSelect}"><Path Data="M4,2 L4,21 9,16 13,24 17,22 13,14 21,13 Z" Style="{StaticResource ToolIcon}"/></Button>
-          <Button x:Name="FocusPenSettingsButton" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Style="{StaticResource FocusToolButton}" Width="Auto" Padding="8,0" Click="PenSettingsClick" ToolTip="{loc:Loc Shell.PenSettingsHint}" AutomationProperties.Name="{loc:Loc Shell.FocusPenSettings}">
-            <StackPanel Orientation="Horizontal"><Ellipse Width="18" Height="18" Fill="{Binding Fill, ElementName=CurrentColor}" Stroke="{StaticResource StrongStroke}" StrokeThickness="0.5" VerticalAlignment="Center"/><TextBlock Text="{Binding Text, ElementName=CurrentWidth, StringFormat={}{0} mm}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
+          <Button x:Name="FocusHighlighterButton" Tag="Highlighter" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.HighlighterHint}" AutomationProperties.Name="{loc:Loc Shell.FocusHighlighter}"><Path Data="M12,3 L21,8 14,19 5,14 Z M7,15 L5,19 10,21 12,18 M3,23 L13,23 M10,6 L18,11" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusShapeButton" Tag="Shape" Style="{StaticResource FocusToolButton}" Click="ShapeToolClick" ToolTip="{loc:Loc Shell.ShapeHint}" AutomationProperties.Name="{loc:Loc Shell.Shapes}"><Path x:Name="FocusShapeButtonIcon" Data="M3,11 L13,11 13,21 3,21 Z M16,3 A6,6 0 1 1 15.99,3" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusEraserButton" Tag="PointEraser" Style="{StaticResource FocusToolButton}" Click="EraserToolClick" ToolTip="{loc:Loc Shell.FocusEraserHint}" AutomationProperties.Name="{loc:Loc Shell.FocusEraser}"><Path Data="M13,3 Q14,2 15,3 L22,10 Q23,11 22,12 L12,22 7,22 2,17 Q1,16 2,15 Z M7,10 L17,17 M12,22 L23,22" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusLassoButton" Tag="Lasso" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusLassoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusLasso}"><Path Data="M8,20 C-1,17 0,4 12,3 C24,1 27,16 15,20 C8,23 4,21 6,17 C8,13 12,21 8,25" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusTypeButton" Tag="Text" Style="{StaticResource FocusToolButton}" Click="TypeClick" ToolTip="{loc:Loc Shell.FocusTypeHint}" AutomationProperties.Name="{loc:Loc Shell.FocusType}"><Path Data="M3,7 L3,3 23,3 23,7 M13,3 L13,23 M8,23 L18,23" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusSelectButton" Tag="Select" Style="{StaticResource FocusToolButton}" Click="ToolClick" ToolTip="{loc:Loc Shell.FocusSelectHint}" AutomationProperties.Name="{loc:Loc Shell.FocusSelect}"><Path Data="M4,2 L4,21 9,16 13,24 17,22 13,14 21,13 Z" Style="{StaticResource ToolIcon}"/></Button>
+          <Button x:Name="FocusPenSettingsButton" Style="{StaticResource FocusToolButton}" Click="PenSettingsClick" ToolTip="{loc:Loc Shell.PenSettingsHint}" AutomationProperties.Name="{loc:Loc Shell.FocusPenSettings}">
+            <Grid Width="26" Height="26"><Ellipse Fill="{Binding Fill, ElementName=CurrentColor}" Stroke="{StaticResource StrongStroke}" StrokeThickness="0.5"/><Ellipse Width="8" Height="8" Fill="White" Opacity="0.55"/></Grid>
           </Button>
-          <Button x:Name="FocusUndoButton" Grid.Row="2" Style="{StaticResource FocusToolButton}" Content="&#xE7A7;" Click="UndoClick" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc Shell.UndoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusUndo}"/>
-          <Button x:Name="FocusRedoButton" Grid.Row="2" Grid.Column="1" Style="{StaticResource FocusToolButton}" Content="&#xE7A6;" Click="RedoClick" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc Shell.RedoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusRedo}"/>
-          <Button x:Name="FocusAddPageButton" Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Style="{StaticResource FocusToolButton}" Width="Auto" Padding="8,0" Click="AddPageClick" ToolTip="{loc:Loc Shell.FocusAddPageHint}" AutomationProperties.Name="{loc:Loc Shell.FocusAddPage}">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="13"/><TextBlock Text="{loc:Loc Shell.AddPageShort}" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0"/></StackPanel>
-          </Button>
-        </Grid>
-        <Border Height="1" Background="{StaticResource Stroke}" Margin="6,6"/>
-        <UniformGrid Columns="2">
+          <ScrollViewer x:Name="FocusPresetScroll" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly">
+            <StackPanel x:Name="FocusPresetPanel" Orientation="Horizontal"/>
+          </ScrollViewer>
+          <Border Tag="FocusDivider" Width="1" Height="24" Margin="4,0" Background="{StaticResource Stroke}"/>
+          <Button x:Name="FocusUndoButton" Style="{StaticResource FocusToolButton}" Content="&#xE7A7;" Click="UndoClick" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc Shell.UndoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusUndo}"/>
+          <Button x:Name="FocusRedoButton" Style="{StaticResource FocusToolButton}" Content="&#xE7A6;" Click="RedoClick" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc Shell.RedoHint}" AutomationProperties.Name="{loc:Loc Shell.FocusRedo}"/>
+          <Border Tag="FocusDivider" Width="1" Height="24" Margin="4,0" Background="{StaticResource Stroke}"/>
+          <Button x:Name="FocusAddPageButton" Style="{StaticResource FocusToolButton}" Content="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" Click="AddPageClick" ToolTip="{loc:Loc Shell.FocusAddPageHint}" AutomationProperties.Name="{loc:Loc Shell.FocusAddPage}"/>
+          <Button x:Name="FocusMoreButton" Style="{StaticResource FocusToolButton}" Content="&#xE712;" FontFamily="Segoe Fluent Icons" FontSize="16" FontWeight="Normal" Click="FocusMoreClick" ToolTip="{loc:Loc Shell.MoreFloatingToolsHint}" AutomationProperties.Name="{loc:Loc Shell.MoreFloatingTools}"/>
+        </StackPanel>
+        <UniformGrid x:Name="FocusMorePanel" Columns="4" Visibility="Collapsed" Margin="2,4,2,0">
           <Button x:Name="FocusTwoPagesButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Features.Command.two-pages.Name}" Click="ToggleTwoPagesClick" ToolTip="{loc:Loc Features.SwitchBetweenSinglePageAndEditableTwoPage}" AutomationProperties.Name="{loc:Loc Features.Command.two-pages.Name}"/>
           <Button x:Name="FocusReferenceButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Controls.Reference.Title}" Click="ShowReferenceClick" ToolTip="{loc:Loc Features.OpenAPageBesideYourWritingAsA}" AutomationProperties.Name="{loc:Loc Features.Command.reference-view.Name}"/>
           <Button x:Name="FocusFitPageButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.FitPage}" Click="FitPageClick" ToolTip="{loc:Loc Shell.FitPageHint}" AutomationProperties.Name="{loc:Loc Shell.FitPage}"/>
@@ -316,10 +325,14 @@
           <Button x:Name="FocusManagePagesButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Core.CommandManagePages}" Click="ManagePagesClick" ToolTip="{loc:Loc Features.ReorderMoveCopyOrDeletePages}" AutomationProperties.Name="{loc:Loc Core.CommandManagePages}"/>
           <Button x:Name="FocusAllToolsButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Features.AllTools}" Click="ShowCommandsClick" ToolTip="{loc:Loc Features.BrowseOrSearchEveryToolCtrlShiftP}" AutomationProperties.Name="{loc:Loc Features.AllTools}"/>
           <Button x:Name="FocusFullscreenButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.Fullscreen}" Click="FocusClick" ToolTip="{loc:Loc Shell.FocusModeHint}" AutomationProperties.Name="{loc:Loc Shell.Fullscreen}"/>
-          <Button x:Name="ExitFocusButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.RestoreWorkspace}" Click="ExitWritingModesClick" ToolTip="{loc:Loc Shell.RestoreWorkspace}" AutomationProperties.Name="{loc:Loc Shell.RestoreWorkspace}"/>
+          <Button x:Name="FocusGuardButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.Guard}" Visibility="Collapsed" Click="WorkspaceSettingsClick" AutomationProperties.Name="{loc:Loc Shell.GuardSettings}"/>
         </UniformGrid>
-        <Button x:Name="FocusGuardButton" Style="{StaticResource FocusActionButton}" Content="{loc:Loc Shell.Guard}" Visibility="Collapsed" Click="WorkspaceSettingsClick" AutomationProperties.Name="{loc:Loc Shell.GuardSettings}"/>
-      </StackPanel>
+      </DockPanel>
+    </Border>
+    <!-- Page number and zoom flash here while the status bar is hidden; never takes input. -->
+    <Border x:Name="ViewportHud" Grid.RowSpan="2" Panel.ZIndex="19" IsHitTestVisible="False" Opacity="0" Visibility="Collapsed"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28" Padding="14,7" CornerRadius="16" Background="#D91F2A26">
+      <TextBlock x:Name="ViewportHudText" Foreground="White" FontSize="13" FontWeight="SemiBold"/>
     </Border>
     <Button x:Name="FloatingToolsButton" Grid.RowSpan="2" Panel.ZIndex="21" Visibility="Collapsed" Style="{StaticResource FloatingCircleButton}"
             HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18" Click="FloatingToolsClick" FontSize="20"
@@ -332,14 +345,42 @@
           <TextBlock Text="{loc:Loc Core.InkColor}" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,0,0,6"/>
           <UniformGrid x:Name="ColorPalette" Columns="5" Margin="-3,0"><Button Tag="#FF25334A" Click="ColorClick" ToolTip="{loc:Loc Shell.InkBlack}" AutomationProperties.Name="{loc:Loc Shell.InkBlack}" Padding="8,6"><Ellipse Fill="#25334A" Width="24" Height="24"/></Button><Button Tag="#FF326AE8" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Blue}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Blue}" Padding="8,6"><Ellipse Fill="#326AE8" Width="24" Height="24"/></Button><Button Tag="#FFE36072" Click="ColorClick" ToolTip="{loc:Loc Shell.Coral}" AutomationProperties.Name="{loc:Loc Shell.Coral}" Padding="8,6"><Ellipse Fill="#E36072" Width="24" Height="24"/></Button><Button Tag="#FF23A487" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Green}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Green}" Padding="8,6"><Ellipse Fill="#23A487" Width="24" Height="24"/></Button><Button Tag="#FFF4CF58" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Yellow}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Yellow}" Padding="8,6"><Ellipse Fill="#F4CF58" Width="24" Height="24"/></Button><Button Tag="#FFB63A4B" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Red}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Red}" Padding="8,6"><Ellipse Fill="#B63A4B" Width="24" Height="24"/></Button><Button Tag="#FF8056B8" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Purple}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Purple}" Padding="8,6"><Ellipse Fill="#8056B8" Width="24" Height="24"/></Button><Button Tag="#FFF39A45" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.Orange}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.Orange}" Padding="8,6"><Ellipse Fill="#F39A45" Width="24" Height="24"/></Button><Button Tag="#FF37A9C5" Click="ColorClick" ToolTip="{loc:Loc Shell.Cyan}" AutomationProperties.Name="{loc:Loc Shell.Cyan}" Padding="8,6"><Ellipse Fill="#37A9C5" Width="24" Height="24"/></Button><Button Tag="#FFFFFFFF" Click="ColorClick" ToolTip="{loc:Loc Controls.ColorPicker.Color.White}" AutomationProperties.Name="{loc:Loc Controls.ColorPicker.Color.White}" Padding="8,6"><Ellipse Fill="White" Stroke="{StaticResource StrongStroke}" Width="24" Height="24"/></Button></UniformGrid>
           <Button x:Name="MoreInkColorsButton" Content="{loc:Loc Shell.MoreColors}" Click="CustomColorClick" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" Padding="8,8" Margin="0,2,0,8"/>
+          <TextBlock Text="{loc:Loc Shell.FavoriteColors}" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,0,0,4"/>
+          <WrapPanel x:Name="FavoriteColorPalette" Margin="-3,0,-3,6" AutomationProperties.Name="{loc:Loc Shell.FavoriteColors}"/>
+          <TextBlock x:Name="RecentColorsLabel" Text="{loc:Loc Shell.RecentColors}" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,0,0,4" Visibility="Collapsed"/>
+          <WrapPanel x:Name="RecentColorPalette" Margin="-3,0,-3,8" Visibility="Collapsed" AutomationProperties.Name="{loc:Loc Shell.RecentColors}"/>
           <controls:StrokeWidthPicker x:Name="WidthPicker" StrokeWidthChanged="WidthChanged" StrokeWidthCommitted="WidthCommitted"/>
           <Button Style="{StaticResource TonalButton}" Content="{loc:Loc Shell.SaveCurrentPreset}" Click="SavePresetClick" Margin="0,8,0,0" HorizontalAlignment="Stretch"/>
           <Button Style="{StaticResource SecondaryButton}" Click="ManagePresetsClick" Margin="0,8,0,0" MinHeight="54" Padding="10,8" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{loc:Loc Features.ManagePensPressureSmoothingOpacity}"><TextBlock Text="{loc:Loc Features.ManagePensPressureSmoothingOpacityHint}" TextWrapping="Wrap" TextAlignment="Center"/></Button>
           <Border Height="1" Background="{StaticResource Stroke}" Margin="0,16,0,6"/>
           <CheckBox x:Name="HoldToStraightenToggle" Content="{loc:Loc Shell.DrawHold}" IsChecked="True" Checked="HoldToStraightenChanged" Unchecked="HoldToStraightenChanged" MinHeight="44" VerticalContentAlignment="Center" FontSize="14" AutomationProperties.Name="{loc:Loc Shell.DrawHold}"/>
           <TextBlock Text="{loc:Loc Shell.DrawHoldHint}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0"/>
+          <CheckBox x:Name="ScribbleEraseToggle" Content="{loc:Loc Shell.ScribbleErase}" Checked="PenGestureChanged" Unchecked="PenGestureChanged" MinHeight="44" VerticalContentAlignment="Center" FontSize="14" Margin="0,8,0,0" AutomationProperties.Name="{loc:Loc Shell.ScribbleErase}"/>
+          <TextBlock Text="{loc:Loc Shell.ScribbleEraseHint}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0"/>
+          <CheckBox x:Name="CircleSelectToggle" Content="{loc:Loc Shell.CircleSelect}" Checked="PenGestureChanged" Unchecked="PenGestureChanged" MinHeight="44" VerticalContentAlignment="Center" FontSize="14" Margin="0,8,0,0" AutomationProperties.Name="{loc:Loc Shell.CircleSelect}"/>
+          <TextBlock Text="{loc:Loc Shell.CircleSelectHint}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0"/>
         </StackPanel>
         </ScrollViewer>
+      </Border>
+    </Popup>
+    <Popup x:Name="ShapeSettingsPopup" PlacementTarget="{Binding ElementName=ShapeButton}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="ShapePopupClosed">
+      <Border Style="{StaticResource PopupCard}" Padding="16,14,10,14" Width="360">
+        <StackPanel Margin="0,0,6,0">
+          <TextBlock Text="{loc:Loc Shell.Shapes}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+          <UniformGrid x:Name="ShapeKindPicker" Columns="5" Margin="0,0,-6,0">
+            <Button Tag="Line" Click="ShapeKindClick" MinHeight="64" Padding="4,6" Margin="0,0,6,6" ToolTip="{loc:Loc Shell.ShapeLine}" AutomationProperties.Name="{loc:Loc Shell.ShapeLine}"><StackPanel><Path Data="M3,21 L21,3" Style="{StaticResource ToolIcon}" HorizontalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.ShapeLine}" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Button>
+            <Button Tag="Arrow" Click="ShapeKindClick" MinHeight="64" Padding="4,6" Margin="0,0,6,6" ToolTip="{loc:Loc Shell.ShapeArrow}" AutomationProperties.Name="{loc:Loc Shell.ShapeArrow}"><StackPanel><Path Data="M3,21 L21,3 M11,3 L21,3 21,13" Style="{StaticResource ToolIcon}" HorizontalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.ShapeArrow}" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Button>
+            <Button Tag="Rectangle" Click="ShapeKindClick" MinHeight="64" Padding="4,6" Margin="0,0,6,6" ToolTip="{loc:Loc Shell.ShapeRectangle}" AutomationProperties.Name="{loc:Loc Shell.ShapeRectangle}"><StackPanel><Path Data="M3,5 L21,5 21,19 3,19 Z" Style="{StaticResource ToolIcon}" HorizontalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.ShapeRectangle}" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Button>
+            <Button Tag="Ellipse" Click="ShapeKindClick" MinHeight="64" Padding="4,6" Margin="0,0,6,6" ToolTip="{loc:Loc Shell.ShapeEllipse}" AutomationProperties.Name="{loc:Loc Shell.ShapeEllipse}"><StackPanel><Path Data="M2,12 A10,7 0 1 1 22,12 A10,7 0 1 1 2,12" Style="{StaticResource ToolIcon}" HorizontalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.ShapeEllipse}" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Button>
+            <Button Tag="Triangle" Click="ShapeKindClick" MinHeight="64" Padding="4,6" Margin="0,0,6,6" ToolTip="{loc:Loc Shell.ShapeTriangle}" AutomationProperties.Name="{loc:Loc Shell.ShapeTriangle}"><StackPanel><Path Data="M12,3 L22,21 2,21 Z" Style="{StaticResource ToolIcon}" HorizontalAlignment="Center"/><TextBlock Text="{loc:Loc Shell.ShapeTriangle}" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Button>
+          </UniformGrid>
+          <TextBlock Text="{loc:Loc Shell.ShapeDragHint}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0"/>
+          <Border Height="1" Background="{StaticResource Stroke}" Margin="0,12,0,6"/>
+          <TextBlock Text="{loc:Loc Shell.DrawingGuides}" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,0,0,4"/>
+          <CheckBox x:Name="RulerToggle" Content="{loc:Loc Shell.Ruler}" Checked="GuideToggleChanged" Unchecked="GuideToggleChanged" MinHeight="44" VerticalContentAlignment="Center" FontSize="14" ToolTip="{loc:Loc Shell.RulerHint}" AutomationProperties.Name="{loc:Loc Shell.Ruler}"/>
+          <CheckBox x:Name="ProtractorToggle" Content="{loc:Loc Shell.Protractor}" Checked="GuideToggleChanged" Unchecked="GuideToggleChanged" MinHeight="44" VerticalContentAlignment="Center" FontSize="14" ToolTip="{loc:Loc Shell.ProtractorHint}" AutomationProperties.Name="{loc:Loc Shell.Protractor}"/>
+          <TextBlock Text="{loc:Loc Shell.GuideHint}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0"/>
+        </StackPanel>
       </Border>
     </Popup>
     <Popup x:Name="EraserSettingsPopup" PlacementTarget="{Binding ElementName=EraserButton}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" Closed="EraserPopupClosed" PreviewKeyDown="EraserPopupKeyDown">
@@ -361,16 +402,24 @@
       </Border>
     </Popup>
     <Popup x:Name="PaperSettingsPopup" PlacementTarget="{Binding ElementName=Viewport}" Placement="Center" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-      <Border Style="{StaticResource PopupCard}" Padding="22" Width="500">
-        <StackPanel>
-          <TextBlock x:Name="PaperPickerTitle" Text="{loc:Loc Shell.ChoosePaper}" FontSize="20" FontWeight="SemiBold"/>
-          <TextBlock x:Name="PaperPickerHint" Text="{loc:Loc Shell.ChoosePaperHint}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,6,0,18"/>
-          <controls:PaperTemplatePicker x:Name="TemplatePicker"/>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+      <Border Style="{StaticResource PopupCard}" Padding="22,22,12,22" Width="510">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,0,10,0">
+          <CheckBox x:Name="ApplyPaperToSectionToggle" Content="{loc:Loc Shell.ApplyPaperToSection}" MinHeight="44" VerticalContentAlignment="Center" Margin="0,10,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Shell.Cancel}" Click="CancelPaperClick"/>
             <Button x:Name="ApplyPaperButton" Content="{loc:Loc Shell.ApplyPaper}" Click="ApplyPaperClick" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"/>
           </StackPanel>
-        </StackPanel>
+          </StackPanel>
+          <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+            <StackPanel Margin="0,0,10,0">
+              <TextBlock x:Name="PaperPickerTitle" Text="{loc:Loc Shell.ChoosePaper}" FontSize="20" FontWeight="SemiBold"/>
+              <TextBlock x:Name="PaperPickerHint" Text="{loc:Loc Shell.ChoosePaperHint}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,6,0,18"/>
+              <controls:PaperTemplatePicker x:Name="TemplatePicker"/>
+              <controls:PaperOptionsPanel x:Name="PaperOptions"/>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
     </Popup>
   </Grid>

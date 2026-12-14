@@ -914,6 +914,8 @@ internal static partial class Program
         try
         {
             Set("_focusMode", true); Call("ApplyFocusChrome");
+            // Secondary actions sit behind More; open it so every floating action is checked.
+            Call("FocusMoreClick", window, new RoutedEventArgs());
             sidebar.Visibility = Visibility.Collapsed; sidebarColumn.Width = new GridLength(0);
             var focusButtons = new[] { "FocusPenButton", "FocusHighlighterButton", "FocusEraserButton", "FocusLassoButton",
                 "FocusPenSettingsButton", "FocusAddPageButton", "FocusUndoButton", "FocusRedoButton", "FocusAllToolsButton", "ExitFocusButton", "Focus Type", "Focus Select",
@@ -925,12 +927,11 @@ internal static partial class Program
                 VerifyDetached(content, window);
                 reports.Add(MeasureButtons(content, width, height, fileName, "focus", focusButtons));
                 VerifyFocusAddPageContent(window);
-                if (viewport.ActualHeight < height - 1)
-                    throw new InvalidOperationException("Focus mode must reclaim the header, tools and footer space.");
+                if (viewport.ActualHeight < height - 1 || viewport.ActualWidth < width - 1)
+                    throw new InvalidOperationException("Focus mode must give the paper the whole window; the tools float above it.");
                 var toolbarBounds = toolbar.TransformToAncestor(content).TransformBounds(new Rect(toolbar.RenderSize));
-                var viewportBounds = viewport.TransformToAncestor(content).TransformBounds(new Rect(viewport.RenderSize));
-                if (toolbarBounds.IntersectsWith(viewportBounds))
-                    throw new InvalidOperationException("Focus tools must leave the writing viewport clear, including pages fitted to its width.");
+                if (!new Rect(0, 0, width, height).Contains(toolbarBounds))
+                    throw new InvalidOperationException($"Focus tools must stay on screen: {toolbarBounds}.");
                 foreach (var name in focusButtons)
                 {
                     var button = Descendants<Button>(toolbar).Single(button => button.Name == name || ControlName(button) == name);
@@ -996,13 +997,15 @@ internal static partial class Program
                 var popup = (Popup)window.FindName(popupName);
                 var trigger = (Button)window.FindName(triggerName);
                 Call("PlaceWritingPopup", popup, trigger);
-                if (popup.IsOpen || popup.PlacementTarget != trigger || popup.Placement != PlacementMode.Right)
-                    throw new InvalidOperationException("Focus settings must anchor beside their visible trigger without using the hidden top toolbar.");
+                var inward = (PlacementMode)typeof(MainWindow).GetProperty("FocusPopupPlacement", flags)!.GetValue(window)!;
+                if (popup.IsOpen || popup.PlacementTarget != trigger || popup.Placement != inward)
+                    throw new InvalidOperationException("Focus settings must open toward the paper from their visible trigger without using the hidden top toolbar.");
             }
         }
         finally
         {
             editors.Remove(sampleHost);
+            Call("CollapseFocusMore");
             Set("_focusMode", false); Call("ApplyFocusChrome");
             sidebar.Visibility = sidebarVisibility; sidebarColumn.Width = sidebarWidth;
         }
@@ -1038,6 +1041,7 @@ internal static partial class Program
         var wasReady = (bool)readyField.GetValue(window)!;
         var preferences = (WorkspacePreferences)typeof(MainWindow).GetField("_workspace", flags)!.GetValue(window)!;
         var originalDock = preferences.FocusToolsOnRight;
+        var originalEdge = preferences.FocusToolbarEdge;
         var originalLanguage = Moye.Localization.LocalizationService.Current.LanguageCode;
         var originalStyle = window.WindowStyle;
         var originalState = window.WindowState;
@@ -1066,7 +1070,7 @@ internal static partial class Program
             foreach (var dockRight in new[] { false, true })
             {
                 Moye.Localization.LocalizationService.SetLanguage(language);
-                preferences.FocusToolsOnRight = dockRight; Call("ApplyWorkspaceOptions");
+                preferences.FocusToolsOnRight = dockRight; preferences.FocusToolbarEdge = dockRight ? "right" : "left"; Call("ApplyWorkspaceOptions");
                 sidebar.Visibility = Visibility.Visible; sidebarColumn.Width = new GridLength(224);
                 reference.Visibility = Visibility.Visible;
                 Call("TogglePaperOnly");
@@ -1077,7 +1081,12 @@ internal static partial class Program
                 {
                     foreach (var expanded in new[] { false, true })
                     {
-                        if (expanded) circle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, circle));
+                        if (expanded)
+                        {
+                            circle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, circle));
+                            var more = (Button)window.FindName("FocusMoreButton");
+                            more.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, more));
+                        }
                         var scene = $"paper-only-{language}-{(dockRight ? "right" : "left")}-{(expanded ? "expanded" : "collapsed")}";
                         var fileName = $"ui-preview-{scene}-{width}.png";
                         SaveImage(output, fileName, RenderElement(content, width, height));
@@ -1090,17 +1099,16 @@ internal static partial class Program
                         if (circle.Visibility != Visibility.Visible || toolbar.Visibility != (expanded ? Visibility.Visible : Visibility.Collapsed) ||
                             new[] { "NotebookHeader", "WritingHeader", "EditorFooter" }.Any(name => ((FrameworkElement)window.FindName(name)).Visibility != Visibility.Collapsed))
                             throw new InvalidOperationException($"{scene}: only the requested floating tools may accompany the paper.");
-                        if (viewport.ActualHeight < height - 1)
-                            throw new InvalidOperationException($"{scene}: paper-only mode must reclaim the full content height.");
+                        if (viewport.ActualHeight < height - 1 || viewport.ActualWidth < width - 1)
+                            throw new InvalidOperationException($"{scene}: paper-only mode must give the paper the whole window.");
                         AssertPointerHit(circle, content, scene + ": floating circle");
                         if (!circle.Focusable || !circle.IsTabStop || string.IsNullOrWhiteSpace(AutomationProperties.GetName(circle)))
                             throw new InvalidOperationException($"{scene}: the floating circle must remain a labelled keyboard target.");
                         if (expanded)
                         {
                             var toolbarBounds = toolbar.TransformToAncestor(content).TransformBounds(new Rect(toolbar.RenderSize));
-                            var viewportBounds = viewport.TransformToAncestor(content).TransformBounds(new Rect(viewport.RenderSize));
-                            if (toolbarBounds.IntersectsWith(viewportBounds))
-                                throw new InvalidOperationException($"{scene}: floating tools must leave the writing viewport clear.");
+                            if (!new Rect(0, 0, width, height).Contains(toolbarBounds))
+                                throw new InvalidOperationException($"{scene}: floating tools must stay on screen: {toolbarBounds}.");
                             foreach (var button in Descendants<Button>(toolbar).Where(HasVisibleAncestors))
                             {
                                 AssertPointerHit(button, content, scene + ": " + ControlName(button));
@@ -1111,7 +1119,11 @@ internal static partial class Program
                             {
                                 var popup = (Popup)window.FindName(popupName); var trigger = (Button)window.FindName(triggerName);
                                 typeof(MainWindow).GetMethod("PlaceWritingPopup", flags)!.Invoke(window, [popup, trigger]);
-                                if (popup.IsOpen || popup.PlacementTarget != trigger || popup.Placement != (dockRight ? PlacementMode.Left : PlacementMode.Right))
+                                // A short window docks a side toolbar on top instead; settings still open toward the paper.
+                                var inward = (PlacementMode)typeof(MainWindow).GetProperty("FocusPopupPlacement", flags)!.GetValue(window)!;
+                                var vertical = ((StackPanel)window.FindName("FocusWritingTools")).Orientation == Orientation.Vertical;
+                                if (popup.IsOpen || popup.PlacementTarget != trigger || popup.Placement != inward ||
+                                    vertical && inward != (dockRight ? PlacementMode.Left : PlacementMode.Right))
                                     throw new InvalidOperationException($"{scene}: settings must anchor inward beside the visible floating action.");
                             }
                             circle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, circle));
@@ -1128,7 +1140,7 @@ internal static partial class Program
         {
             Call("ExitWritingModes");
             readyField.SetValue(window, wasReady);
-            preferences.FocusToolsOnRight = originalDock;
+            preferences.FocusToolsOnRight = originalDock; preferences.FocusToolbarEdge = originalEdge;
             Moye.Localization.LocalizationService.SetLanguage(originalLanguage);
             Call("ApplyWorkspaceOptions");
             sidebar.Visibility = originalSidebar; sidebarColumn.Width = originalSidebarWidth;
@@ -1141,7 +1153,7 @@ internal static partial class Program
     private static void VerifyFocusAddPageContent(MainWindow window)
     {
         var button = (Button)window.FindName("FocusAddPageButton");
-        var content = (FrameworkElement)button.Content;
+        var content = button.Content as FrameworkElement ?? Descendants<ContentPresenter>(button).First();
         var padding = button.Padding;
         var border = button.BorderThickness;
         var available = new Rect(border.Left + padding.Left, border.Top + padding.Top,
@@ -1169,7 +1181,7 @@ internal static partial class Program
         const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
         void Call(string method) => typeof(MainWindow).GetMethod(method, flags)!.Invoke(window, null);
         var preferences = (WorkspacePreferences)typeof(MainWindow).GetField("_workspace", flags)!.GetValue(window)!;
-        var original = (preferences.TwoFingerNavigationOnly, preferences.LockZoom, preferences.FocusToolsOnRight);
+        var original = (preferences.TwoFingerNavigationOnly, preferences.LockZoom, preferences.FocusToolsOnRight, preferences.FocusToolbarEdge);
         var sidebar = (FrameworkElement)window.FindName("Sidebar"); var column = (ColumnDefinition)window.FindName("SidebarColumn");
         var oldVisibility = sidebar.Visibility; var oldWidth = column.Width;
         var referenceHost = (ContentControl)window.FindName("ReferenceHost");
@@ -1194,7 +1206,10 @@ internal static partial class Program
             foreach (var (width, height) in new[] { (1400, 960), (1024, 700) })
             {
                 referenceHost.Visibility = withReference ? Visibility.Visible : Visibility.Collapsed;
-                preferences.FocusToolsOnRight = dockRight; Call("ApplyWorkspaceOptions"); Call("ApplyFocusChrome");
+                preferences.FocusToolsOnRight = dockRight; preferences.FocusToolbarEdge = dockRight ? "right" : "left";
+                Call("ApplyWorkspaceOptions"); Call("ApplyFocusChrome");
+                if (((FrameworkElement)window.FindName("FocusMorePanel")).Visibility != Visibility.Visible)
+                    typeof(MainWindow).GetMethod("FocusMoreClick", flags)!.Invoke(window, [window, new RoutedEventArgs()]);
                 var name = (dockRight ? "focus-guard-right" : "focus-guard-left") + (withReference ? "-reference" : "");
                 fileName = $"ui-preview-{name}-{width}.png"; SaveImage(output, fileName, RenderElement(content, width, height));
                 reports.Add(MeasureButtons(content, width, height, fileName, name, "FocusGuardButton", "FocusAddPageButton",
@@ -1203,14 +1218,25 @@ internal static partial class Program
                 if (viewport.ActualHeight < height - 1)
                     throw new InvalidOperationException($"{name}: focus writing must retain the full-height viewport.");
                 var toolbarBounds = toolbar.TransformToAncestor(content).TransformBounds(new Rect(toolbar.RenderSize));
-                var viewportBounds = viewport.TransformToAncestor(content).TransformBounds(new Rect(viewport.RenderSize));
-                if (toolbarBounds.IntersectsWith(viewportBounds) || withReference && toolbarBounds.IntersectsWith(
+                // The tools float over the paper, never over the reference page beside it.
+                if (withReference && toolbarBounds.IntersectsWith(
                     referenceHost.TransformToAncestor(content).TransformBounds(new Rect(referenceHost.RenderSize))))
-                    throw new InvalidOperationException($"{name}: floating tools must not cover writing or reference content.");
+                    throw new InvalidOperationException($"{name}: floating tools must not cover reference content.");
                 var favorites = ((Panel)window.FindName("FocusPresetPanel")).Children.OfType<Button>().ToArray();
                 if (favorites.Length != 3) throw new InvalidOperationException("Focus mode must expose the first three favorite pens.");
                 foreach (var button in Descendants<Button>(toolbar).Where(HasVisibleAncestors))
                     AssertPointerHit(button, content, name + ": " + ControlName(button));
+                // A short screen may set tools aside, but never the one in use.
+                var toolField = typeof(MainWindow).GetField("_tool", flags)!;
+                var activeTool = toolField.GetValue(window)!;
+                foreach (var (tool, buttonName) in new[] { (InkTool.Shape, "FocusShapeButton"), (InkTool.Select, "FocusSelectButton") })
+                {
+                    toolField.SetValue(window, tool); Call("UpdateTool"); Arrange(content, width, height);
+                    var toolButton = (Button)window.FindName(buttonName);
+                    if (!HasVisibleAncestors(toolButton)) throw new InvalidOperationException($"{name}: the {tool} tool in use must stay on the floating toolbar.");
+                    AssertPointerHit(toolButton, content, name + ": " + ControlName(toolButton));
+                }
+                toolField.SetValue(window, activeTool); Call("UpdateTool"); Arrange(content, width, height);
                 if (withReference)
                 {
                     foreach (var picker in Descendants<ComboBox>(reference))
@@ -1222,7 +1248,10 @@ internal static partial class Program
                 {
                     var popup = (Popup)window.FindName(popupName); var trigger = (Button)window.FindName(triggerName);
                     typeof(MainWindow).GetMethod("PlaceWritingPopup", flags)!.Invoke(window, [popup, trigger]);
-                    if (popup.IsOpen || popup.PlacementTarget != trigger || popup.Placement != (dockRight ? PlacementMode.Left : PlacementMode.Right))
+                    var inward = (PlacementMode)typeof(MainWindow).GetProperty("FocusPopupPlacement", flags)!.GetValue(window)!;
+                    var vertical = ((StackPanel)window.FindName("FocusWritingTools")).Orientation == Orientation.Vertical;
+                    if (popup.IsOpen || popup.PlacementTarget != trigger || popup.Placement != inward ||
+                        vertical && inward != (dockRight ? PlacementMode.Left : PlacementMode.Right))
                         throw new InvalidOperationException($"{name}: settings must anchor inward beside their visible focus trigger without opening a popup.");
                 }
             }
@@ -1230,7 +1259,8 @@ internal static partial class Program
         finally
         {
             referenceHost.Content = referenceContent; referenceHost.Visibility = referenceVisibility;
-            (preferences.TwoFingerNavigationOnly, preferences.LockZoom, preferences.FocusToolsOnRight) = original;
+            (preferences.TwoFingerNavigationOnly, preferences.LockZoom, preferences.FocusToolsOnRight, preferences.FocusToolbarEdge) = original;
+            Call("CollapseFocusMore");
             typeof(MainWindow).GetField("_focusMode", flags)!.SetValue(window, false); Call("ApplyWorkspaceOptions"); Call("ApplyFocusChrome");
             sidebar.Visibility = oldVisibility; column.Width = oldWidth; Arrange(content, 1024, 700);
         }

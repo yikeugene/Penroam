@@ -41,8 +41,10 @@ internal sealed class NoteItemFrame : Grid
         _move.DragDelta += (_, e) =>
         {
             var parent = Parent as Canvas;
-            Canvas.SetLeft(this, Math.Clamp(Canvas.GetLeft(this) + e.HorizontalChange, 0, Math.Max(0, (parent?.ActualWidth ?? double.MaxValue) - Width)));
-            Canvas.SetTop(this, Math.Clamp(Canvas.GetTop(this) + e.VerticalChange, 0, Math.Max(0, (parent?.ActualHeight ?? double.MaxValue) - Height)));
+            // Thumb deltas are in this frame's own space; a rotated frame moves in page space.
+            var change = RenderTransform.Value.Transform(new Vector(e.HorizontalChange, e.VerticalChange));
+            Canvas.SetLeft(this, Math.Clamp(Canvas.GetLeft(this) + change.X, 0, Math.Max(0, (parent?.ActualWidth ?? double.MaxValue) - Width)));
+            Canvas.SetTop(this, Math.Clamp(Canvas.GetTop(this) + change.Y, 0, Math.Max(0, (parent?.ActualHeight ?? double.MaxValue) - Height)));
             GeometryChanged?.Invoke(this, EventArgs.Empty);
         };
         _resize.DragDelta += (_, e) =>

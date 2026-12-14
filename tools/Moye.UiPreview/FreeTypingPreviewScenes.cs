@@ -61,7 +61,8 @@ internal static class FreeTypingPreviewScenes
     {
         editor.Measure(new Size(editor.Width, editor.Height));
         editor.Arrange(new Rect(0, 0, editor.Width, editor.Height)); editor.UpdateLayout();
-        var visibleHandles = Descendants<Thumb>(editor).Count(thumb => thumb.Visibility == Visibility.Visible);
+        // Count the text frame's own move and resize handles; the selection bar adds a rotate handle.
+        var visibleHandles = Descendants<Thumb>(editor).Count(thumb => thumb.Visibility == Visibility.Visible && thumb.Parent?.GetType().Name == "NoteItemFrame");
         if (visibleHandles != (expectChrome ? 2 : 0)) throw new InvalidOperationException($"{name}: incorrect text selection chrome.");
         foreach (var text in editor.Page.Texts)
         {

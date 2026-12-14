@@ -49,7 +49,8 @@ public sealed class NoteSelection
         }
         foreach (var text in Texts)
         {
-            if (text is null || !Geometry(text.X, text.Y, text.Width, text.Height) || !double.IsFinite(text.FontSize) || text.FontSize is < 6 or > 128 || text.Text is null || text.Text.Length > 2_000_000 || string.IsNullOrWhiteSpace(text.FontFamily) || text.FontFamily.Length > 256 || !Enum.IsDefined(text.Alignment) || !double.IsFinite(text.LineSpacing) || text.LineSpacing < 0 || text.LineSpacing > 1024)
+            if (text is null || !Geometry(text.X, text.Y, text.Width, text.Height) || !double.IsFinite(text.FontSize) || text.FontSize is < 6 or > 128 || text.Text is null || text.Text.Length > 2_000_000 || string.IsNullOrWhiteSpace(text.FontFamily) || text.FontFamily.Length > 256 || !Enum.IsDefined(text.Alignment) || !double.IsFinite(text.LineSpacing) || text.LineSpacing < 0 || text.LineSpacing > 1024
+                || !PageAppearance.IsValidRotation(text.Rotation) || !PageAppearance.IsValidGroupId(text.GroupId))
                 throw new InvalidDataException("Invalid clipboard text.");
             _ = new System.Windows.Media.FontFamily(text.FontFamily);
             _ = System.Windows.Media.ColorConverter.ConvertFromString(text.Color);
@@ -67,7 +68,8 @@ public sealed class NoteSelection
                 throw new InvalidDataException(L.Text("Controls.Clipboard.ImageTooLarge"));
         }
         foreach (var image in Images)
-            if (image is null || !Geometry(image.X, image.Y, image.Width, image.Height) || !assetIds.Contains(image.AssetId))
+            if (image is null || !Geometry(image.X, image.Y, image.Width, image.Height) || !assetIds.Contains(image.AssetId)
+                || !PageAppearance.IsValidRotation(image.Rotation) || !PageAppearance.IsValidCrop(image) || !PageAppearance.IsValidGroupId(image.GroupId))
                 throw new InvalidDataException("Invalid clipboard image.");
     }
 

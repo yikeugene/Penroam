@@ -275,7 +275,7 @@ public sealed class SqliteNotebookRepository : INotebookRepository, IAtomicNoteb
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA user_version";
         var version = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-        if (version > 5)
+        if (version > 6)
             throw new InvalidDataException("This database was created by a newer version of Penroam. Update the app before opening it.");
         command.CommandText = "PRAGMA journal_mode=WAL";
         command.ExecuteNonQuery();
@@ -321,8 +321,9 @@ public sealed class SqliteNotebookRepository : INotebookRepository, IAtomicNoteb
         }
         command.Parameters.Clear();
         // Version 5 protects free typing, meeting paper, questions, resume hints and practice metadata from older writers.
-        // Legacy page JSON remains untouched; zero placement fields retain its original layout.
-        command.CommandText = "PRAGMA user_version=5";
+        // Version 6 does the same for paper color, spacing and rotation, and object rotation, crop, lock and groups.
+        // Legacy page JSON remains untouched; missing fields keep their original appearance.
+        command.CommandText = "PRAGMA user_version=6";
         command.ExecuteNonQuery();
         transaction.Commit();
     }

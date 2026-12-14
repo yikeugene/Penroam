@@ -6,15 +6,15 @@ Penroam should support a complete university workflow: write during a lecture, a
 
 ## Current baseline
 
-This status reflects **Penroam 1.2.2**, reviewed on **2026-10-18**. Checked items describe implemented behavior; unchecked items remain work to complete. Implementation and automated coverage do not establish successful physical pen or desktop interaction.
+This status reflects **Penroam 1.6.3**, reviewed on **2026-12-14**. Checked items describe implemented behavior. Unchecked items remain work to complete. Physical pen and touch behavior still needs device testing.
 
-The current release includes free typing and ruled alignment, Meeting paper, anchored questions, saved next-step hints, appearance filters, separate practice attempts, session-only regional restore, A4 tiled export and in-app updates. Version 1.2.1 refines ruled-text spacing and the focus-mode Add page button; 1.2.2 aligns visible eraser feedback with the actual erase area. See the [current release notes](docs/RELEASE_NOTES_1.2.2.md) and [user guide](docs/USER_GUIDE.md) for implemented workflows rather than duplicating their instructions here.
+Version 1.6.3 adds shapes, drawing guides, optional pen gestures, selection rotation and grouping, image cropping and locking, paper customization and page rotation. The tablet workspace supports docking the toolbar on any edge, switching to full screen in tablet posture and using touch gestures for undo, redo and Fit Width. See the [current release notes](docs/RELEASE_NOTES_1.6.3.md) and [user guide](docs/USER_GUIDE.md) for details.
 
 Still open: reliable revised-PDF comparison with annotation alignment/OCR; persistent regional history; original/side-note cross-reference export; handwriting/image-color/date-based retrieval; automatic diagnosis and spaced review. Physical pen/touch and broader native IME validation remain pending.
 
 Penroam is the new name for Moye; its 1.0.0 release restarted application version numbering without renaming existing libraries or `.moye` files. Older Moye 1.3–1.12 release numbers do not represent newer Penroam releases. Historical changes and their original verification scope remain in the versioned release notes and [GitHub Releases](https://github.com/yikeugene/Penroam/releases).
 
-Penroam 1.2 writes **schema 5 / backup format 5**, reads backup formats 1–5 and retains preference formats at 1. Penroam 1.1.0 and earlier cannot open schema/format 5. Keep a backup made with the older app before upgrading; see [file compatibility](docs/FILE_FORMAT.md). PDF search has no OCR, recovery cannot guarantee the last input events, and the reference pane is read-only.
+Penroam 1.6.3 writes **schema 6 / backup format 6**, reads backup formats 1–6 and keeps both preference formats at 1. Penroam 1.5.4 and earlier cannot open schema or format 6. Keep a backup made with the older app before upgrading. See [file compatibility](docs/FILE_FORMAT.md) for earlier formats. PDF search has no OCR, recovery cannot guarantee the last input events, and the reference pane is read-only.
 
 ## Status and evidence
 
@@ -40,6 +40,8 @@ Code and tests provide the following evidence:
 | Penroam 1.0 import/export selection, staged assets and local PDF text extraction | [document workflows](src/Moye/MainWindow.DocumentWorkflows.cs), [workflow service](src/Moye/Services/DocumentWorkflows.cs), [PDF extraction](src/Moye/Services/PdfTextExtractionService.cs), [workflow tests](tests/Moye.Tests/DocumentWorkflowTests.cs), [PDF search tests](tests/Moye.Tests/PdfTextExtractionTests.cs) |
 | Penroam 1.0 page organization, search and mixed selection | [organization view model](src/Moye/ViewModels/MainViewModel.Organization.cs), [page organizer](src/Moye/Controls/PageManagerDialog.cs), [mixed selection](src/Moye/Controls/PageEditor.Selection.cs), [text flow](src/Moye/Controls/TextFlow.cs), [organization tests](tests/Moye.Tests/OrganizationTests.cs) |
 | Penroam 1.0 workspace, backup and recovery | [workspace UI](src/Moye/MainWindow.Workspace.cs), [recovery UI](src/Moye/MainWindow.Safety.cs), [draft journal](src/Moye/Services/DraftRecoveryStore.cs), [local safety](src/Moye/Services/LocalSafetyService.cs), [safety tests](tests/Moye.Tests/WorkspaceSafetyTests.cs) |
+| Shapes, guides, pen gestures, arranging, paper appearance and page rotation (1.6.3) | [shape geometry](src/Moye/Controls/ShapeGeometry.cs), [drawing guides](src/Moye/Controls/DrawingGuides.cs), [ink gestures](src/Moye/Controls/InkGestures.cs), [arranging](src/Moye/Controls/PageEditor.Arrange.cs), [page rotation](src/Moye/Services/PageRotation.cs), [shape tests](tests/Moye.Tests/ShapeToolTests.cs), [arrange tests](tests/Moye.Tests/ArrangeTests.cs), [guide and rotation tests](tests/Moye.Tests/GuideAndPageRotationTests.cs), [paper tests](tests/Moye.Tests/PaperOptionsTests.cs), [format tests](tests/Moye.Tests/PageAppearanceFormatTests.cs) |
+| Tablet view: touch taps, viewport motion, floating toolbar and tablet posture (1.6.3) | [tap recognizer](src/Moye/Controls/TouchTapRecognizer.cs), [gesture math](src/Moye/Controls/ViewportGestureMath.cs), [viewport motion](src/Moye/MainWindow.ViewportMotion.cs), [tablet view](src/Moye/MainWindow.TabletView.cs), [gesture tests](tests/Moye.Tests/TabletGestureTests.cs), [viewport tests](tests/Moye.Tests/TabletViewportTests.cs) |
 
 The linked public test sources describe reproducible automated coverage. Tests and detached layout renders do not prove current hardware latency, palm rejection, high-refresh rendering, sleep recovery, or live IME composition. Benchmark numbers from small synthetic fixtures must not be presented as guarantees for scanned textbooks or long lectures.
 
@@ -62,12 +64,14 @@ P0 acceptance requires recorded device checks and failure-path evidence. Existin
 ### P1 — Faster course work
 
 - [x] Provide persistent named pen presets and a quick-access favorite-preset toolbar.
-- [ ] Extend customization to the fixed tool buttons and separate favorite/recent color management.
-- [ ] Extend the existing draw-and-hold line feature into explicit shape tools with predictable undo and pressure behavior.
+- [x] *1.6.3* · separate favorite and recent ink colors in Pen settings.
+- [ ] Extend customization to the fixed tool buttons.
+- [x] *1.6.3* · explicit line, arrow, rectangle, ellipse and triangle tools, plus draw-and-hold recognition of closed shapes. Each shape is one undoable ink stroke.
 - [ ] Add richer paper templates and template management without changing existing notebooks unexpectedly.
 - [x] Included in Penroam 1.0.0: PDF page/range previews and import/export choices; editable mixed-object clipboard and ordinary text paste.
 - [x] Included in Penroam 1.0.0: page bookmarks and a read-only reference pane for material beside handwritten notes.
-- [ ] Continue native interaction and representative long-document validation; image cropping/rotation and fully editable split panes remain future work.
+- [x] *1.6.3* · image cropping, rotation and locking.
+- [ ] Continue native interaction and representative long-document validation; fully editable split panes remain future work.
 
 Each feature must retain editing, save/reopen, backup and PDF behavior where applicable. Keep primary actions usable with a pen and at least 44 DIP touch targets. Introduce these changes in small releases rather than marking the whole milestone complete at once.
 
@@ -99,7 +103,8 @@ P2 changes that introduce new persistent fields or document modes need a documen
 - [x] Per-preset pen opacity, pressure-sensitivity and smoothing toggles; highlighter presets use their exact stored width and native half-opacity.
 - [x] Persistent named presets with rename, reorder, duplicate and delete; favorite preset quick access, drag reordering and per-preset toolbar visibility.
 - [ ] Add distinct ballpoint, fountain pen, pencil and marker behavior, configurable pressure-response curves and richer smoothing controls.
-- [ ] Add drag/reorder/hide customization for the fixed tool buttons, recent colors and favorite colors.
+- [x] *1.6.3* · up to ten favorite colors (add, remove) and the last eight recent colors, saved with writing preferences.
+- [ ] Add drag/reorder/hide customization for the fixed tool buttons and reordering of favorite colors.
 
 ### 3. Eraser
 
@@ -115,7 +120,8 @@ P2 changes that introduce new persistent fields or document modes need a documen
 **Status: Partial. Priority: P0.**
 
 - [x] Up to 100 history steps in the open notebook session, with toolbar and keyboard undo/redo, including Ctrl+Y and Ctrl+Shift+Z redo.
-- [ ] Add deliberate two-finger-tap undo and three-finger-tap redo, with gesture recognition that does not conflict with pan/zoom or palm contact.
+- [x] *1.6.3* · a quick, still two-finger tap undoes and a three-finger tap redoes, with a short confirmation label. Movement, a long hold, a fourth finger, pen contact or palm rejection cancels the tap, and Workspace settings can turn the taps off.
+- [ ] Validate on real touch hardware that the taps do not conflict with pan/zoom, palm contact or pen hover.
 - [ ] Validate coherent history for every new object, clipboard and shape operation. Session undo is separate from durable version history in area 32.
 
 ### 5. Lasso
@@ -124,7 +130,7 @@ P2 changes that introduce new persistent fields or document modes need a documen
 
 - [x] Select ink, move, resize, duplicate, delete and recolor it.
 - [x] Selected-stroke width changes and editable ink copy/cut/paste across pages, with pressure/metadata retained and a single undoable paste.
-- [ ] Add rotation, grouping and ungrouping.
+- [x] *1.6.3* · free rotation with right-angle snapping and 15° steps, 90° turns, grouping and ungrouping. Groups persist in ink and object metadata; duplicates and pastes receive new groups.
 - [x] Included in Penroam 1.0.0: select, move, resize and copy mixed ink/text/image selections across pages, retaining image assets and undo.
 - [ ] Extend mixed selection to future shape objects and validate native clipboard/focus transitions.
 
@@ -134,22 +140,24 @@ P2 changes that introduce new persistent fields or document modes need a documen
 
 - [x] Draw and hold a line for about 650 ms, adjust its endpoint, then lift to commit one straight stroke; the behavior can be disabled.
 - [ ] Validate recognition timing, false positives and live preview transitions with an active pen.
-- [ ] Add scribble-to-delete and circle-to-select with clear cancellation and undo behavior.
+- [x] *1.6.3* · optional scribble-to-erase and circle-then-tap-to-select with the Pen; both are off by default, and a scribble on empty paper or a loop without a tap stays as ink. Each gesture is one undoable step.
+- [ ] Tune the scribble and loop thresholds with an active pen and fast handwriting.
 
 ### 7. Shapes
 
 **Status: Partial. Priority: P1.**
 
 - [x] Straight lines through draw-and-hold.
-- [ ] Add explicit line, arrow, rectangle, square, circle, ellipse, triangle and polygon tools.
-- [ ] Extend draw-and-hold recognition to appropriate shapes without changing ordinary handwriting or intentionally rough sketches.
+- [x] *1.6.3* · explicit line, arrow, rectangle, ellipse and triangle tools; Shift constrains squares, circles and 45° lines.
+- [x] *1.6.3* · draw-and-hold recognition of closed triangles, rectangles and ellipses; open or rough handwriting stays freehand.
+- [ ] Add polygon and editable shape objects (shapes are currently ordinary ink).
 
 ### 8. Ruler and Measurement Tools
 
-**Status: Planned. Priority: P1.**
+**Status: Partial · Hardware validation. Priority: P1.**
 
-- [ ] Add a straightedge, ruler and protractor.
-- [ ] Support edge snapping, visible angles, and common-angle constraints while keeping tools easy to move away from writing.
+- [x] *1.6.3* · movable, rotatable ruler and protractor with millimetre and degree markings. Pen and highlighter strokes snap to the ruler edge, to whole-degree rays and along the arc. Guides are not saved or exported.
+- [ ] Validate guide handles and snapping distances with touch and an active pen.
 
 ### 9. Zoom and Pan
 
@@ -157,7 +165,8 @@ P2 changes that introduce new persistent fields or document modes need a documen
 
 - [x] Finger pan, pinch zoom, Ctrl+wheel, zoom buttons, Fit Page, Fit Width and 100% view.
 - [x] Fit Width responds to the available writing area; page-coordinate anchors account for fixed page gaps during zoom.
-- [ ] Add double-tap reset and optional smooth transitions that do not delay pen input.
+- [x] *1.6.3* · a one-finger double-tap eases back to Fit Width around the tapped point; zoom lock and two-finger page movement disable it. Zoom buttons, the wheel and pinch release ease to their result, pinches and edges stretch elastically, and every transition snaps to rest as soon as a pen touches down. These transforms are display-only and never change stored coordinates.
+- [ ] Offer a setting to turn the transitions off, and tune their timing on real hardware.
 - [ ] Validate touch interaction, edge cases during capture loss, and alignment after resize/zoom on hardware.
 
 ### 10. Focus
@@ -167,6 +176,7 @@ P2 changes that introduce new persistent fields or document modes need a documen
 - [x] Sidebar toggle and fullscreen focus mode with the system window frame, writing toolbar and notebook title hidden; an exit control restores editing chrome and save failures remain accessible.
 - Version 1.10.0 adds a floating focus toolbar for writing tools, color/width, undo/redo and exit. Page management also moves to each thumbnail/paper's right-click menu. Device touch and pen acceptance remains outstanding.
 - Included in Penroam 1.0.0: dock focus tools left/right; keep three favorite pens, Type and Select available; optionally hide the main favorite-pen row. These are device-local workspace settings.
+- *1.6.3* · the floating toolbar floats over the paper in Paper only and full screen, docks on any screen edge, shows as many favorite pens as fit and moves less-used views into **More tools**. On a convertible or foldable PC, Penroam can enter full screen when the keyboard is folded away or detached. Device posture and touch acceptance remain outstanding.
 - [ ] Add independent visibility preferences for the writing toolbar, notebook title and other chrome outside the combined focus mode.
 - [ ] Add temporary/hover tool access suitable for both pen and keyboard use.
 
@@ -205,7 +215,8 @@ P2 changes that introduce new persistent fields or document modes need a documen
 
 - [x] Page thumbnails, add, delete, duplicate and reorder using move-up/down commands.
 - [x] Included in Penroam 1.0.0: multi-page thumbnail selection, drag/button reordering, bulk duplicate/delete, section moves and atomic cross-notebook move/copy. Checked Undo Transfer refuses to overwrite later changes.
-- [ ] Add page rotation and validate organizer drag/keyboard/touch behavior on the native desktop.
+- [x] *1.6.3* · rotate ordinary pages a quarter turn with their ink, text, images, paper guides and study anchors, as one undoable step. PDF and practice pages keep their orientation.
+- [ ] Validate organizer drag/keyboard/touch behavior on the native desktop.
 - [ ] Preserve ink, text, image and PDF alignment during page transformations and bulk operations.
 
 ### 15. Bookmarks
@@ -228,7 +239,7 @@ P2 changes that introduce new persistent fields or document modes need a documen
 
 - [x] Visual choices for Blank, Ruled, Grid, Dot Grid, Cornell, Graph and Meeting on new notebooks/pages and existing non-PDF pages.
 - [x] Share template geometry across the editor, thumbnails and vector PDF export, with PDF round-trip regression coverage.
-- [ ] Add background color, line/grid spacing, paper size and orientation choices. Keep rendering and PDF export consistent.
+- [x] *1.6.3* · paper color (including dark paper with light guides), line/grid spacing, paper size and orientation, applied to a page or a whole section, consistent across editor, thumbnails and PDF export.
 
 ### 18. Custom Templates
 
@@ -271,8 +282,7 @@ P2 changes that introduce new persistent fields or document modes need a documen
 **Status: Partial. Priority: P1.**
 
 - [x] PNG/JPEG import, clipboard image paste, move, resize, duplicate and delete.
-- [ ] Add drag-and-drop import, rotation, cropping and locking.
-- [ ] Preserve original image assets and define whether transformations remain reversible in editable backups.
+- [x] *1.6.3* · drag-and-drop import, rotation, non-destructive cropping and locking. The original asset is kept, and crop and rotation remain editable after save and backup restore.
 
 ### 23. Screenshots
 
@@ -342,8 +352,9 @@ Type supports free-flowing text and fixed text boxes, whole-item formatting, pla
 **Status: Partial. Priority: P1.**
 
 - [x] Fixed A4 pages; imported PDFs retain their page dimensions, and the data model stores per-page width/height.
-- [ ] Expose A4, A5, Letter and custom sizes, portrait and landscape orientation.
-- [ ] Define how existing content behaves when changing size or orientation, including undo and PDF output.
+- [x] *1.6.3* · A4, A5, B5 and US Letter in portrait or landscape for new and blank pages; other existing sizes are kept as the current size.
+- [x] *1.6.3* · pages with content never change size through the paper picker; Rotate page turns content with the page as one undoable step, and PDF export uses the stored size.
+- [ ] Add user-defined custom sizes.
 
 ### 31. Autosave
 

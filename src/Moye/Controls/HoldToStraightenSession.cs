@@ -1,11 +1,13 @@
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;
+using Moye.Models;
 
 namespace Moye.Controls;
 
 /// <summary>
-/// Recognizes a line-shaped pen gesture held at its endpoint. This model owns no
+/// Recognizes a line-shaped pen gesture held at its endpoint, or a closed triangle,
+/// rectangle or ellipse held where it was finished. This model owns no
 /// timer, capture or InkCanvas collection; its caller keeps native ink active
 /// until TryStraighten succeeds and decides when to commit or abort the stroke.
 /// Feed one monotonic 64-bit millisecond clock, such as Environment.TickCount64,
@@ -26,6 +28,9 @@ public sealed class HoldToStraightenSession
 
     public bool IsActive => _samples is not null;
     public bool IsStraightened { get; private set; }
+    /// <summary>The recognized closed shape, or null when the gesture became a line.</summary>
+    public ShapeKind? RecognizedShape { get; private set; }
+    private IReadOnlyList<Point>? _shape;
     /// <summary>The fixed first point, in page coordinates; valid while IsActive.</summary>
     public Point StartPoint => _samples is { Count: > 0 } ? PointOf(_samples[0]) : default;
     /// <summary>The latest endpoint, in page coordinates; valid while IsActive.</summary>
@@ -64,7 +69,7 @@ public sealed class HoldToStraightenSession
     public bool TryStraighten(long nowMilliseconds)
     {
         if (_samples is null || IsStraightened || nowMilliseconds < _latestTimestamp ||
-            (decimal)nowMilliseconds - _lastMovementAt < HoldDurationMilliseconds || !IsLineCandidate()) return false;
+            (decimal)nowMilliseconds - _lastMovementAt < HoldDurationMilliseconds || !(IsLineCandidate() || TryRecognizeShape())) return false;
         IsStraightened = true;
         return true;
     }
@@ -74,9 +79,14 @@ public sealed class HoldToStraightenSession
     {
         if (!IsStraightened || _samples is null || _attributes is null) return null;
         var stroke = new Stroke(_samples.Clone(), _attributes.Clone());
+        if (_shape is not null) return ShapeGeometry.CreateStroke(stroke, _shape);
         ProjectOntoLine(stroke, StartPoint, EndPoint);
         return stroke;
     }
+
+    /// <summary>The committed form of a recognized gesture: its line, or its fixed shape outline.</summary>
+    public Stroke CreateRecognizedStroke(Stroke source) =>
+        _shape is not null ? ShapeGeometry.CreateStroke(source, _shape) : CreateStraightStroke(source, StartPoint, EndPoint);
 
     /// <summary>
     /// Projects a native committed stroke onto the recognized segment. Retains
@@ -102,6 +112,18 @@ public sealed class HoldToStraightenSession
         _motionLength = 0;
         _lastMovementAt = _latestTimestamp = 0;
         IsStraightened = false;
+        RecognizedShape = null;
+        _shape = null;
+    }
+
+    private bool TryRecognizeShape()
+    {
+        if (_samples is null || _samples.Count < 8) return false;
+        var points = _samples.Select(PointOf).ToArray();
+        if (ShapeGeometry.Recognize(points, MinimumLengthScreenDip * 1.5 / _zoom) is not { } shape) return false;
+        RecognizedShape = shape.Kind;
+        _shape = shape.Outline;
+        return true;
     }
 
     private void TrackMovement(Point point, long timestamp)

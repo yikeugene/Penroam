@@ -38,15 +38,17 @@ public static class FreeTypingLayout
     {
         if (!text.IsFreeFlow) return;
         text.LineSpacing = 0;
-        if (page.Pdf is not null || page.Template is not (PaperTemplate.Ruled or PaperTemplate.Cornell or PaperTemplate.Meeting)) return;
+        // Turned paper has vertical guides: typing stays free-form there.
+        if (page.Pdf is not null || page.PaperRotation != 0 || page.Template is not (PaperTemplate.Ruled or PaperTemplate.Cornell or PaperTemplate.Meeting)) return;
         var paper = page.PaperLayout ?? new PaperPageLayout { Width = page.Width, Height = page.Height };
         // Extended margins stay free-form; only actual horizontal guides snap.
         if (text.X < paper.X || text.X > paper.X + paper.Width || text.Y < paper.Y || text.Y >= paper.Y + paper.Height) return;
-        var rules = PaperPattern.Lines(page.Template, paper.Width, paper.Height)
+        var style = PaperStyle.Of(page);
+        var rules = PaperPattern.Lines(page.Template, paper.Width, paper.Height, style)
             .Where(line => line.Thickness < 1 && Math.Abs(line.Start.Y - line.End.Y) < .001
                 && text.X >= paper.X + line.Start.X && text.X < paper.X + line.End.X).ToArray();
         if (rules.Length == 0) return;
-        var spacing = page.Template == PaperTemplate.Meeting ? PaperPattern.MeetingScale(paper.Height) * 32 : 32;
+        var spacing = page.Template == PaperTemplate.Meeting ? PaperPattern.MeetingScale(paper.Height) * 32 : style.SpacingOr(PaperPattern.DefaultRuleSpacing);
         text.LineSpacing = Math.Ceiling(text.FontSize * 1.4 / spacing) * spacing;
         var baseline = Baseline(text);
         var preferred = targetBaseline ?? text.Y + baseline + RuleBaselineGap;

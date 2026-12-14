@@ -19,7 +19,7 @@ public sealed class BackupService(INotebookRepository repository) : IBackupServi
     private sealed class Manifest
     {
         [JsonRequired] public string Format { get; set; } = "moye";
-        [JsonRequired] public int Version { get; set; } = 5;
+        [JsonRequired] public int Version { get; set; } = 6;
         public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
         [JsonRequired] public List<DocumentEntry> Notebooks { get; set; } = [];
         [JsonRequired] public List<AssetEntry> Assets { get; set; } = [];
@@ -141,7 +141,7 @@ public sealed class BackupService(INotebookRepository repository) : IBackupServi
                 AddBytes(ref total, entry.Length);
             }
             var manifest = Deserialize<Manifest>(await ReadAsync(Get(entries, "manifest.json"), MaxDocumentBytes, cancellationToken).ConfigureAwait(false));
-            if (manifest.Format != "moye" || manifest.Version is not (1 or 2 or 3 or 4 or 5)) throw Invalid("This backup format or version is not supported.");
+            if (manifest.Format != "moye" || manifest.Version is not (1 or 2 or 3 or 4 or 5 or 6)) throw Invalid("This backup format or version is not supported.");
             if (manifest.Notebooks is null || manifest.Assets is null || manifest.Notebooks.Count > 10_000) throw Invalid("Invalid backup index.");
             var referencedPaths = new HashSet<string>(StringComparer.Ordinal) { "manifest.json" };
             var assets = new Dictionary<string, AssetEntry>(StringComparer.Ordinal);
@@ -356,6 +356,7 @@ public sealed class BackupService(INotebookRepository repository) : IBackupServi
             if (page.TryGetProperty("paperLayout", out var paperLayout) && paperLayout.ValueKind != JsonValueKind.Null)
                 RequireFields(paperLayout, "x", "y", "width", "height");
             if (version >= 5) RequireFields(page, "studyQuestions", "resumeHint", "practice");
+            if (version >= 6) RequireFields(page, "paperColor", "paperSpacing", "paperRotation");
             if (page.TryGetProperty("studyQuestions", out _))
                 foreach (var question in RequireArray(page, "studyQuestions"))
                 {
@@ -373,9 +374,13 @@ public sealed class BackupService(INotebookRepository repository) : IBackupServi
             {
                 RequireFields(text, "id", "x", "y", "width", "height", "text", "fontFamily", "fontSize", "color");
                 if (version >= 5) RequireFields(text, "isFreeFlow", "lineSpacing");
+                if (version >= 6) RequireFields(text, "rotation", "groupId");
             }
             foreach (var image in RequireArray(page, "images"))
+            {
                 RequireFields(image, "id", "assetId", "x", "y", "width", "height");
+                if (version >= 6) RequireFields(image, "rotation", "cropX", "cropY", "cropWidth", "cropHeight", "locked", "groupId");
+            }
             if (page.TryGetProperty("pdf", out var pdf) && pdf.ValueKind != JsonValueKind.Null)
             {
                 RequireFields(pdf, "assetId", "pageIndex", "rotation", "cropX", "cropY", "cropWidth", "cropHeight");

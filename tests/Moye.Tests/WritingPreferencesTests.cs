@@ -193,6 +193,65 @@ public sealed class WritingPreferencesTests
         await store.SaveAsync(reloaded.Preferences);
     }
 
+    [Fact]
+    public async Task RecentAndFavoriteColorsAreBoundedDistinctAndSurviveReopening()
+    {
+        var preferences = WritingPreferences.CreateDefault();
+        Assert.Empty(preferences.FavoriteColors);
+        Assert.Empty(preferences.RecentColors);
+        Assert.False(preferences.ScribbleToErase);
+        Assert.False(preferences.CircleToSelect);
+        for (var index = 0; index < 12; index++) preferences.RememberRecentColor($"#FF0000{index:X2}");
+        preferences.RememberRecentColor("#ff000003");
+        preferences.RememberRecentColor("not a color");
+        Assert.Equal(WritingPreferences.MaximumRecentColors, preferences.RecentColors.Count);
+        Assert.Equal("#FF000003", preferences.RecentColors[0]);
+        Assert.Equal("#FF00000B", preferences.RecentColors[1]);
+        Assert.Single(preferences.RecentColors, color => color == "#FF000003");
+
+        Assert.True(preferences.AddFavoriteColor("#123456"));
+        Assert.False(preferences.AddFavoriteColor("#FF123456"));
+        Assert.False(preferences.AddFavoriteColor("#12345"));
+        for (var index = 0; index < 20; index++) preferences.AddFavoriteColor($"#FF1100{index:X2}");
+        Assert.Equal(WritingPreferences.MaximumFavoriteColors, preferences.FavoriteColors.Count);
+        Assert.Equal("#FF123456", preferences.FavoriteColors[0]);
+        preferences.ShapeKind = ShapeKind.Ellipse;
+        preferences.ScribbleToErase = true;
+        preferences.CircleToSelect = true;
+
+        using var directory = new PreferencesDirectory();
+        await new WritingPreferencesStore(directory.FilePath).SaveAsync(preferences);
+        var loaded = await new WritingPreferencesStore(directory.FilePath).LoadAsync();
+        Assert.Null(loaded.Warning);
+        Assert.Equal(preferences.FavoriteColors, loaded.Preferences.FavoriteColors);
+        Assert.Equal(preferences.RecentColors, loaded.Preferences.RecentColors);
+        Assert.Equal(ShapeKind.Ellipse, loaded.Preferences.ShapeKind);
+        Assert.True(loaded.Preferences.ScribbleToErase);
+        Assert.True(loaded.Preferences.CircleToSelect);
+
+        var damaged = preferences.Snapshot();
+        damaged.FavoriteColors = ["#GG0000", "#FF00FF00", "#ff00ff00"];
+        damaged.ShapeKind = (ShapeKind)99;
+        var normalized = damaged.Normalize();
+        Assert.Equal(["#FF00FF00"], normalized.FavoriteColors);
+        Assert.Equal(ShapeKind.Rectangle, normalized.ShapeKind);
+        Assert.Equal(3, damaged.FavoriteColors.Count);
+    }
+
+    [Fact]
+    public async Task OlderSettingsWithoutColorListsLoadWithoutAWarning()
+    {
+        using var directory = new PreferencesDirectory();
+        var legacy = WritingPreferences.CreateDefault();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(legacy, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)))!.AsObject();
+        foreach (var name in new[] { "favoriteColors", "recentColors", "shapeKind", "scribbleToErase", "circleToSelect" }) Assert.True(json.Remove(name));
+        await File.WriteAllTextAsync(directory.FilePath, json.ToJsonString());
+        var loaded = await new WritingPreferencesStore(directory.FilePath).LoadAsync();
+        Assert.Null(loaded.Warning);
+        Assert.Empty(loaded.Preferences.FavoriteColors);
+        Assert.Equal(ShapeKind.Rectangle, loaded.Preferences.ShapeKind);
+    }
+
     private sealed class PreferencesDirectory : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Moye-preferences-tests-" + Guid.NewGuid().ToString("N"));

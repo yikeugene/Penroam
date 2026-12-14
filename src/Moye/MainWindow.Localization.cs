@@ -45,7 +45,7 @@ public partial class MainWindow
             InkTool.Pen => "Core.ToolPen", InkTool.Highlighter => "Core.ToolHighlighter",
             InkTool.PointEraser => "Core.ToolPixel", InkTool.StrokeEraser => "Core.ToolStroke",
             InkTool.Lasso => "Core.ToolLasso", InkTool.Text => "Core.ToolText",
-            InkTool.Select => "Core.ToolSelect", _ => "Core.ToolBrowse"
+            InkTool.Select => "Core.ToolSelect", InkTool.Shape => "Core.ToolShape", _ => "Core.ToolBrowse"
         };
         L.Bind(ToolStatus, TextBlock.TextProperty, key);
     }

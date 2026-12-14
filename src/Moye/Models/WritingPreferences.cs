@@ -36,6 +36,18 @@ public sealed class WritingPreferences
     public double EraserSize { get; set; } = 20;
     public bool EraseHighlightOnly { get; set; }
     public bool HoldToStraightenEnabled { get; set; } = true;
+    // Additive fields: older files keep their meaning and receive these defaults.
+    public const int MaximumFavoriteColors = 10;
+    public const int MaximumRecentColors = 8;
+    /// <summary>Colors the user pinned beside the fixed palette, newest last.</summary>
+    public List<string> FavoriteColors { get; set; } = [];
+    /// <summary>Custom ink colors chosen recently, most recent first.</summary>
+    public List<string> RecentColors { get; set; } = [];
+    public ShapeKind ShapeKind { get; set; } = ShapeKind.Rectangle;
+    /// <summary>A zigzag drawn over existing ink with Pen erases the strokes it covers.</summary>
+    public bool ScribbleToErase { get; set; }
+    /// <summary>A closed loop followed by a pen tap inside it selects what the loop encloses.</summary>
+    public bool CircleToSelect { get; set; }
 
     public static WritingPreferences CreateDefault() => new()
     {
@@ -58,7 +70,12 @@ public sealed class WritingPreferences
         EraserTool = EraserTool,
         EraserSize = EraserSize,
         EraseHighlightOnly = EraseHighlightOnly,
-        HoldToStraightenEnabled = HoldToStraightenEnabled
+        HoldToStraightenEnabled = HoldToStraightenEnabled,
+        FavoriteColors = FavoriteColors?.ToList() ?? [],
+        RecentColors = RecentColors?.ToList() ?? [],
+        ShapeKind = ShapeKind,
+        ScribbleToErase = ScribbleToErase,
+        CircleToSelect = CircleToSelect
     };
 
     /// <summary>Returns a validated copy; the caller's pending settings remain untouched.</summary>
@@ -88,7 +105,33 @@ public sealed class WritingPreferences
         result.LastPresetId = result.Presets.Any(p => p.Id == selectedId) ? selectedId : result.Presets[0].Id;
         result.EraserTool = result.EraserTool is InkTool.PointEraser or InkTool.StrokeEraser ? result.EraserTool : InkTool.PointEraser;
         result.EraserSize = FiniteClamp(result.EraserSize, MinimumEraserSize, MaximumEraserSize, 20);
+        result.FavoriteColors = NormalizeColors(result.FavoriteColors, MaximumFavoriteColors);
+        result.RecentColors = NormalizeColors(result.RecentColors, MaximumRecentColors);
+        result.ShapeKind = Enum.IsDefined(result.ShapeKind) ? result.ShapeKind : ShapeKind.Rectangle;
         return result;
+    }
+
+    /// <summary>Valid, distinct #AARRGGBB colors in their original order, at most <paramref name="limit"/>.</summary>
+    public static List<string> NormalizeColors(IEnumerable<string?>? colors, int limit) =>
+        (colors ?? []).Select(color => NormalizeColor(color, "")).Where(color => color.Length > 0)
+            .Distinct(StringComparer.Ordinal).Take(limit).ToList();
+
+    /// <summary>Moves <paramref name="color"/> to the front of the recent list.</summary>
+    public void RememberRecentColor(string color)
+    {
+        var normalized = NormalizeColor(color, "");
+        if (normalized.Length == 0) return;
+        RecentColors = NormalizeColors(new[] { normalized }.Concat(RecentColors ?? []), MaximumRecentColors);
+    }
+
+    /// <summary>Adds a favorite color; returns false when it is already present or the list is full.</summary>
+    public bool AddFavoriteColor(string color)
+    {
+        var normalized = NormalizeColor(color, "");
+        FavoriteColors ??= [];
+        if (normalized.Length == 0 || FavoriteColors.Contains(normalized, StringComparer.Ordinal) || FavoriteColors.Count >= MaximumFavoriteColors) return false;
+        FavoriteColors.Add(normalized);
+        return true;
     }
 
     private static double FiniteClamp(double value, double minimum, double maximum, double fallback) =>

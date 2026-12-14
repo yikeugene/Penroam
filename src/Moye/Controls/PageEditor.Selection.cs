@@ -18,6 +18,9 @@ public sealed partial class PageEditor
 
     private void AddSelectionProxy(NoteItemFrame frame)
     {
+        // Locked images have no lasso proxy, so they cannot be selected until unlocked.
+        if (IsLocked(frame)) { frame.IsHitTestVisible = false; return; }
+        frame.IsHitTestVisible = true;
         var proxy = new Border { Opacity = 0, Background = Brushes.Transparent, IsHitTestVisible = false, Focusable = false };
         _selectionProxies.Add(frame, proxy);
         _ink.Children.Add(proxy);
@@ -64,6 +67,7 @@ public sealed partial class PageEditor
         if (_selectedFrames.Count > 0) MarkContentDirty();
         if (_ink.GetSelectedStrokes().Count > 0) MarkInkDirty();
         FlushChanges();
+        UpdateSelectionOverlay();
     }
 
     private void SetFrameGeometry(NoteItemFrame frame, double x, double y, double width, double height)
@@ -91,6 +95,7 @@ public sealed partial class PageEditor
 
     public void SelectAllContent()
     {
+        // Locked images have no proxy, so select-all leaves them in place.
         _tool = InkTool.Lasso; ApplyTool();
         _ink.Select(_ink.Strokes, _selectionProxies.Values.Cast<UIElement>());
     }
@@ -148,14 +153,17 @@ public sealed partial class PageEditor
         var y = Math.Clamp(position.Y, 0, Math.Max(0, Page.Height - bounds.Height * scale - 1));
         var strokes = payload.InkData.Length == 0 ? new StrokeCollection() : new StrokeCollection(new MemoryStream(payload.InkData, false));
         strokes.Transform(new Matrix(scale, 0, 0, scale, x - bounds.X * scale, y - bounds.Y * scale), scale != 1);
+        var group = GroupRemapper();
+        foreach (var stroke in strokes) InkGroups.Set(stroke, group(InkGroups.Get(stroke)));
         var texts = payload.Texts.Select(text => text with
         {
-            Id = Guid.NewGuid().ToString("N"), X = x + (text.X - bounds.X) * scale, Y = y + (text.Y - bounds.Y) * scale,
+            Id = Guid.NewGuid().ToString("N"), GroupId = group(text.GroupId), X = x + (text.X - bounds.X) * scale, Y = y + (text.Y - bounds.Y) * scale,
             Width = text.Width * scale, Height = text.Height * scale, FontSize = Math.Clamp(text.FontSize * scale, 6, 128), LineSpacing = text.LineSpacing * scale
         }).ToArray();
         var images = payload.Images.Select(image => image with
         {
             Id = Guid.NewGuid().ToString("N"), AssetId = assetMap is null ? image.AssetId : assetMap[image.AssetId],
+            GroupId = group(image.GroupId), Locked = false,
             X = x + (image.X - bounds.X) * scale, Y = y + (image.Y - bounds.Y) * scale,
             Width = image.Width * scale, Height = image.Height * scale
         }).ToArray();
@@ -182,16 +190,18 @@ public sealed partial class PageEditor
         var dx = Math.Min(20, Math.Max(0, Page.Width - bounds.Right));
         var dy = Math.Min(20, Math.Max(0, Page.Height - bounds.Bottom));
         var added = new List<NoteItemFrame>();
+        var group = GroupRemapper();
+        foreach (var stroke in copy) InkGroups.Set(stroke, group(InkGroups.Get(stroke)));
         foreach (var frame in originalFrames)
         {
             if (frame.Item is NoteText text)
             {
-                var item = text with { Id = Guid.NewGuid().ToString("N"), X = text.X + dx, Y = text.Y + dy };
+                var item = text with { Id = Guid.NewGuid().ToString("N"), GroupId = group(text.GroupId), X = text.X + dx, Y = text.Y + dy };
                 Page.Texts.Add(item); added.Add(AddTextFrame(item));
             }
             else if (frame.Item is NoteImage image)
             {
-                var item = image with { Id = Guid.NewGuid().ToString("N"), X = image.X + dx, Y = image.Y + dy };
+                var item = image with { Id = Guid.NewGuid().ToString("N"), GroupId = group(image.GroupId), Locked = false, X = image.X + dx, Y = image.Y + dy };
                 Page.Images.Add(item); added.Add(AddImageFrame(item));
             }
         }

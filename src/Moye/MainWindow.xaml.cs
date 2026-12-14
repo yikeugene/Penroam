@@ -57,6 +57,9 @@ public partial class MainWindow : Window
         InitializePageLayout();
         InitializeInputStability();
         InitializeTouchNavigation();
+        InitializeViewportMotion();
+        InitializeTabletView();
+        InitializeEditorDrop();
         InitializeWritingUi();
         InitializeTypingUi();
         InitializeWorkspace(workspaceStore, workspace);
@@ -278,6 +281,7 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(e.OriginalSource, GetScroll())) return;
         _touchScrollPending = false;
         UpdateVisiblePageSelection();
+        if (e.VerticalChange != 0) ShowPageIndicator();
     }
     private void UpdateVisiblePageSelection()
     {
@@ -340,6 +344,8 @@ public partial class MainWindow : Window
         editor.AssetLoadFailed += EditorAssetFailed;
         editor.PenContactChanged += EditorPenContactChanged;
         editor.TextSelectionChanged += TextSelectionChanged;
+        editor.LassoRequested += EditorLassoRequested;
+        editor.CropRequested += EditorCropRequested;
         _editors[host] = editor; host.Child = editor;
         host.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(PageHostGotKeyboardFocus), true);
         UpdateTextToolbar();
@@ -364,7 +370,7 @@ public partial class MainWindow : Window
             host.RemoveHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(PageHostGotKeyboardFocus));
             editor.CommitPendingEdits();
             editor.ContentChanged -= EditorChanged; editor.VisualContentChanged -= EditorVisualChanged; editor.AssetLoadFailed -= EditorAssetFailed; editor.PenContactChanged -= EditorPenContactChanged;
-            editor.TextSelectionChanged -= TextSelectionChanged;
+            editor.TextSelectionChanged -= TextSelectionChanged; editor.LassoRequested -= EditorLassoRequested; editor.CropRequested -= EditorCropRequested;
             _dirtyThumbnails.Remove(editor); host.Child = null;
             UpdateTextToolbar();
         }
@@ -464,6 +470,7 @@ public partial class MainWindow : Window
         PenSettingsPopup.IsOpen = false;
         PaperSettingsPopup.IsOpen = false;
         EraserSettingsPopup.IsOpen = false;
+        ShapeSettingsPopup.IsOpen = false;
         _eraserPopupDismissedOnButton = false;
     }
     private void EraserMenuClick(object sender, RoutedEventArgs e) => SetTool(Enum.Parse<InkTool>((string)((MenuItem)sender).Tag));
@@ -481,9 +488,9 @@ public partial class MainWindow : Window
     private void PlaceWritingPopup(Popup popup, Button trigger)
     {
         popup.PlacementTarget = ChromeHidden ? FloatingToolAnchor(trigger) : trigger;
-        popup.Placement = ChromeHidden ? (_workspace.FocusToolsOnRight ? PlacementMode.Left : PlacementMode.Right) : PlacementMode.Bottom;
-        popup.HorizontalOffset = ChromeHidden ? (_workspace.FocusToolsOnRight ? -12 : 12) : 0;
-        popup.VerticalOffset = ChromeHidden ? 0 : 10;
+        popup.Placement = ChromeHidden ? FocusPopupPlacement : PlacementMode.Bottom;
+        popup.HorizontalOffset = ChromeHidden ? FocusPopupPlacement switch { PlacementMode.Left => -12, PlacementMode.Right => 12, _ => 0 } : 0;
+        popup.VerticalOffset = ChromeHidden ? FocusPopupPlacement switch { PlacementMode.Top => -12, PlacementMode.Bottom => 12, _ => 0 } : 10;
     }
     private void PageSettingsClick(object sender, RoutedEventArgs e)
     {
@@ -529,6 +536,7 @@ public partial class MainWindow : Window
     private void UpdateTool()
     {
         if (PenButton is null) return;
+        if (FloatingToolsVisible && FocusOverflowTools().Any(tool => tool.Visibility == Visibility.Collapsed)) ArrangeFocusToolbar();
         foreach (var button in Descendants<Button>(WritingTools).Concat(Descendants<Button>(FocusWritingTools)))
         {
             if (button.Tag is string tag && Enum.TryParse<InkTool>(tag, out var tool))
@@ -547,6 +555,7 @@ public partial class MainWindow : Window
             bool selected = (Color)ColorConverter.ConvertFromString((string)button.Tag) == _color;
             button.BorderThickness = new Thickness(selected ? 2 : 0); button.BorderBrush = (Brush)FindResource("Accent");
         }
+        RefreshColorRows();
         CurrentColor.Fill = new SolidColorBrush(_color);
         CurrentWidth.Text = (_width * 25.4 / 96).ToString("0.##", CultureInfo.InvariantCulture);
         SyncStrokeWidthPreview();
@@ -579,6 +588,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() != true) return;
         _color = dialog.SelectedColor;
         if (_tool is InkTool.Lasso or InkTool.Text or InkTool.Select) CurrentEditor?.ApplyColorToSelection(_color);
+        RememberCustomColor(_color);
         RememberWorkingPreset(); UpdateTool();
     }
     private void WidthChanged(object? sender, EventArgs e)
@@ -639,13 +649,22 @@ public partial class MainWindow : Window
         TemplatePicker.SelectedTemplate = ViewModel.SelectedPage?.Page.Pdf is null ? ViewModel.SelectedPage?.Page.Template ?? PaperTemplate.Ruled : PaperTemplate.Ruled;
         TemplatePicker.IsEnabled = addingPage || ViewModel.SelectedPage?.Page.Pdf is null;
         ApplyPaperButton.IsEnabled = TemplatePicker.IsEnabled;
+        // New pages continue the current paper; PDF pages offer ordinary paper for the new page.
+        var current = ViewModel.SelectedPage?.Page;
+        var setup = current is { Pdf: null } ? PaperSetup.From(current) : PaperSetup.From(new NotePage());
+        PaperOptions.Load(setup, addingPage || current is not null && PaperSizes.CanResize(current));
+        PaperOptions.IsEnabled = TemplatePicker.IsEnabled;
+        ApplyPaperToSectionToggle.IsChecked = false;
+        ApplyPaperToSectionToggle.Visibility = addingPage ? Visibility.Collapsed : Visibility.Visible;
+        ApplyPaperToSectionToggle.IsEnabled = TemplatePicker.IsEnabled;
+        SyncPaperPreviewStyle();
         PaperPickerTitle.Text = addingPage ? L.Text("Core.AddPageTitle") : L.Text("Core.ChoosePaper");
         PaperPickerHint.Text = addingPage ? L.Text("Core.AddPaperHint") : TemplatePicker.IsEnabled ? L.Text("Core.ChangePaperHint") : L.Text("Core.PdfPaperHint");
         ApplyPaperButton.Content = addingPage ? L.Text("Core.AddPage") : L.Text("Core.ApplyPaper");
         var thumbnailsVisible = Sidebar.Visibility == Visibility.Visible && PagesPanel.Visibility == Visibility.Visible;
         PaperSettingsPopup.PlacementTarget = ChromeHidden ? FloatingToolAnchor(addingPage ? FocusAddPageButton : FocusPenSettingsButton)
             : thumbnailsVisible ? ThumbnailList : PenSettingsButton;
-        PaperSettingsPopup.Placement = ChromeHidden ? (_workspace.FocusToolsOnRight ? PlacementMode.Left : PlacementMode.Right)
+        PaperSettingsPopup.Placement = ChromeHidden ? FocusPopupPlacement
             : thumbnailsVisible ? PlacementMode.Right : PlacementMode.Bottom;
         Dispatcher.BeginInvoke(() => PaperSettingsPopup.IsOpen = true, DispatcherPriority.Input);
     }
@@ -653,11 +672,17 @@ public partial class MainWindow : Window
     private void ApplyPaperClick(object sender, RoutedEventArgs e)
     {
         if (!TemplatePicker.IsEnabled) return;
-        var template = TemplatePicker.SelectedTemplate;
+        var setup = PaperOptions.Setup(TemplatePicker.SelectedTemplate);
+        var wholeSection = ApplyPaperToSectionToggle.IsChecked == true;
         CloseSettingsPopups();
         CommitEditors();
-        if (_addingPage) { ViewModel.AddPage(template); ScrollToSelected(); }
-        else if (_paperActionTarget is { } target && ActivatePageAction(target)) ViewModel.SetTemplate(template);
+        if (_addingPage) { ViewModel.AddPage(setup); ScrollToSelected(); }
+        else if (_paperActionTarget is { } target && ActivatePageAction(target)) ViewModel.ApplyPaper(setup, wholeSection);
+    }
+    private void SyncPaperPreviewStyle()
+    {
+        var setup = PaperOptions.Setup(TemplatePicker.SelectedTemplate);
+        TemplatePicker.SetPreviewStyle(new PaperStyle(PageAppearance.ParsePaperColor(setup.StoredColor), setup.Spacing, 0));
     }
 
     private CancellationTokenSource? _documentImportCancellation;
@@ -720,7 +745,9 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         await RunAsync(L.M("Core.InsertingImage"), async () => { await InsertImageAsync(await AttachmentLimits.ReadAllBytesAsync(dialog.FileName), Path.GetFileName(dialog.FileName), Path.GetExtension(dialog.FileName).Equals(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg"); });
     }
-    private async Task InsertImageAsync(byte[] bytes, string name, string contentType)
+    private Task InsertImageAsync(byte[] bytes, string name, string contentType) => InsertImageAtAsync(bytes, name, contentType, null);
+    /// <summary>Inserts an image; a drop point centers it there, otherwise it appears near the visible top-left.</summary>
+    private async Task InsertImageAtAsync(byte[] bytes, string name, string contentType, Point? center)
     {
         if (ViewModel.SelectedPage is null) return;
         CommitEditors();
@@ -729,7 +756,7 @@ public partial class MainWindow : Window
         var page = ViewModel.SelectedPage.Page; var width = Math.Min(Math.Max(1, page.Width - Math.Min(96, page.Width / 2)), prepared.PixelWidth * .75); var height = width * prepared.PixelHeight / prepared.PixelWidth;
         var availableHeight = Math.Max(1, page.Height - Math.Min(96, page.Height / 2));
         if (height > availableHeight) { width *= availableHeight / height; height = availableHeight; }
-        var position = GetPastePosition(page);
+        var position = center is { } point ? new Point(point.X - width / 2, point.Y - height / 2) : GetPastePosition(page);
         var image = new NoteImage { AssetId = asset.Id, X = Math.Clamp(position.X, 0, Math.Max(0, page.Width - width)), Y = Math.Clamp(position.Y, 0, Math.Max(0, page.Height - height)), Width = width, Height = height };
         var editor = CurrentEditor;
         if (editor is not null) editor.AddImage(image, prepared.Preview); else { page.Images.Add(image); ViewModel.Changed(true); }
@@ -792,19 +819,19 @@ public partial class MainWindow : Window
     private void ToggleSidebarClick(object sender, RoutedEventArgs e) => ToggleSidebar();
     private void ToggleSidebar() { if (ChromeHidden) { ExitWritingModes(); Sidebar.Visibility = Visibility.Visible; SidebarColumn.Width = new GridLength(224); return; } bool show = Sidebar.Visibility != Visibility.Visible; Sidebar.Visibility = show ? Visibility.Visible : Visibility.Collapsed; SidebarColumn.Width = new GridLength(show ? 224 : 0); CloseSettingsPopups(); }
     private void FocusClick(object sender, RoutedEventArgs e) => ToggleFocus();
-    private void ZoomInClick(object sender, RoutedEventArgs e) => ChangeZoom(ViewModel.Zoom * 1.15, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
-    private void ZoomOutClick(object sender, RoutedEventArgs e) => ChangeZoom(ViewModel.Zoom / 1.15, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
+    private void ZoomInClick(object sender, RoutedEventArgs e) => ZoomSmoothly(ViewModel.Zoom * 1.15, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
+    private void ZoomOutClick(object sender, RoutedEventArgs e) => ZoomSmoothly(ViewModel.Zoom / 1.15, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
     private void FitWidthClick(object sender, RoutedEventArgs e) { ClearTouches(); FitWidth(); }
-    private void FitWidth()
+    private void FitWidth() => FitWidthAround(null);
+    /// <summary>With an <paramref name="anchor"/> (a double-tap), ease to the new scale around that viewport point.</summary>
+    private void FitWidthAround(Point? anchor)
     {
         if (_workspace.LockZoom && !_restoringReadingPosition) { ViewModel.SetStatus("Core.ZoomLocked"); return; }
         if (ViewModel.IsLibraryVisible || AnyPenDown || ViewModel.SelectedPage is not { } target || Viewport.ActualWidth < 100 || SpreadForPage(target) is not { } spread) return;
-        // Reserve the real scrollbar width even before it appears. The paper
-        // retains a small gutter on either side and never runs under the sidebar.
-        var available = Viewport.ActualWidth - PageList.Padding.Left - PageList.Padding.Right - SystemParameters.VerticalScrollBarWidth - 4;
-        ChangeZoom(PageSpreadGeometry.FitWidthZoom(spread, available), new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
-        _fitWidthActive = true;
-        FitWidthButton.Foreground = (Brush)FindResource("Accent");
+        var zoom = PageSpreadGeometry.FitWidthZoom(spread, FitWidthAvailableWidth());
+        if (anchor is { } point) ZoomSmoothly(zoom, point);
+        else ChangeZoom(zoom, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
+        MarkFitWidthActive();
         var revision = _zoomNavigationRevision;
         var contactRevision = _viewportContactRevision;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
@@ -845,7 +872,7 @@ public partial class MainWindow : Window
         FitWidthButton.Foreground = (Brush)FindResource("MutedInk");
     }
     private void FitPageClick(object sender, RoutedEventArgs e) => FitPage();
-    private void ActualSizeClick(object sender, RoutedEventArgs e) => ChangeZoom(1, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
+    private void ActualSizeClick(object sender, RoutedEventArgs e) => ZoomSmoothly(1, new Point(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2));
     private void FitPage()
     {
         if (_workspace.LockZoom && !_restoringReadingPosition) { ViewModel.SetStatus("Core.ZoomLocked"); return; }
@@ -866,14 +893,22 @@ public partial class MainWindow : Window
         }
         catch { EndZoomNavigation(revision); throw; }
     }
-    private void ChangeZoom(double zoom, Point anchor)
+    /// <summary>
+    /// Zoom so the paper point under <paramref name="anchor"/> ends under <paramref name="destination"/>
+    /// (the same place by default). A destination also applies when the zoom itself is unchanged.
+    /// </summary>
+    private void ChangeZoom(double zoom, Point anchor, Point? destination = null)
     {
         if (_workspace.LockZoom && !_restoringReadingPosition) return;
-        if (!_applyingTouchFrame) ClearTouches();
-        if (AnyPenDown || !double.IsFinite(zoom)) return;
+        if (!double.IsFinite(zoom)) return;
+        var unchanged = Math.Abs(Math.Clamp(zoom, .25, 4) - ViewModel.Zoom) < .000001;
+        if (unchanged && destination is null) return;
+        if (!_applyingTouchFrame && !_committingGesture) ClearTouches();
+        if (AnyPenDown) return;
         ClearFitWidth();
-        if (Math.Abs(Math.Clamp(zoom, .25, 4) - ViewModel.Zoom) < .000001) return;
         var paperAnchor = CapturePageZoomAnchor(anchor);
+        if (destination is { } target && paperAnchor is not null)
+            paperAnchor = paperAnchor with { ViewportPoint = paperAnchor.ViewportPoint + (target - anchor) };
         var revision = BeginZoomNavigation();
         var document = ViewModel.Document;
         try
@@ -989,7 +1024,13 @@ public partial class MainWindow : Window
     {
         ClearTouches();
         if (AnyPenDown) { e.Handled = true; return; }
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { ChangeZoom(ViewModel.Zoom * (e.Delta > 0 ? 1.1 : 1 / 1.1), e.GetPosition(Viewport)); e.Handled = true; }
+        // A precision touchpad pinch arrives as many small Ctrl+wheel deltas; scale by
+        // the delta so a pinch and a wheel notch (120) zoom at a comparable pace.
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            ZoomSmoothly(ViewModel.Zoom * Math.Pow(1.1, Math.Clamp(e.Delta / 120.0, -4, 4)), e.GetPosition(Viewport));
+            e.Handled = true;
+        }
     }
 
     private async void WindowKeyDown(object sender, KeyEventArgs e)
@@ -1061,7 +1102,7 @@ public partial class MainWindow : Window
         else if (Keyboard.Modifiers == ModifierKeys.None)
         {
             if (Keyboard.FocusedElement is ComboBox or Slider ||
-                Keyboard.FocusedElement is ButtonBase && (!FocusWritingTools.IsKeyboardFocusWithin || e.Key is Key.Space or Key.Enter)) return;
+                Keyboard.FocusedElement is ButtonBase && (!FocusToolbar.IsKeyboardFocusWithin || e.Key is Key.Space or Key.Enter)) return;
             if (e.Key == Key.Space) { BeginTemporaryPan(); e.Handled = true; return; }
             int index = e.Key >= Key.D1 && e.Key <= Key.D9 ? e.Key - Key.D1 : e.Key >= Key.NumPad1 && e.Key <= Key.NumPad9 ? e.Key - Key.NumPad1 : -1;
             if (index >= 0)
@@ -1071,7 +1112,7 @@ public partial class MainWindow : Window
                 e.Handled = true; return;
             }
             if (e.Key == Key.T) { await StartTypingAsync(); e.Handled = true; return; }
-            InkTool? tool = e.Key switch { Key.B => InkTool.Pen, Key.H => InkTool.Highlighter, Key.E => _eraserTool, Key.L => InkTool.Lasso, Key.T => InkTool.Text, Key.V => InkTool.Select, _ => null };
+            InkTool? tool = e.Key switch { Key.B => InkTool.Pen, Key.H => InkTool.Highlighter, Key.E => _eraserTool, Key.L => InkTool.Lasso, Key.T => InkTool.Text, Key.V => InkTool.Select, Key.S => InkTool.Shape, _ => null };
             if (tool.HasValue) { SetTool(tool.Value); e.Handled = true; }
             if (e.Key == Key.Delete) { CurrentEditor?.DeleteSelection(); e.Handled = true; }
         }

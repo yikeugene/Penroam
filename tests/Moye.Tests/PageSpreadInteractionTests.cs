@@ -542,12 +542,15 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
     });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CollapsedFloatingToolsAnchorSettingsAndPageActionsToTheVisibleCircle(bool dockRight) => application.Run(() =>
+    [InlineData("top", System.Windows.Controls.Primitives.PlacementMode.Bottom)]
+    [InlineData("bottom", System.Windows.Controls.Primitives.PlacementMode.Top)]
+    [InlineData("left", System.Windows.Controls.Primitives.PlacementMode.Right)]
+    [InlineData("right", System.Windows.Controls.Primitives.PlacementMode.Left)]
+    public void CollapsedFloatingToolsAnchorSettingsAndPageActionsToTheVisibleCircle(string edge,
+        System.Windows.Controls.Primitives.PlacementMode inward) => application.Run(() =>
     {
         using var fixture = new ShellFixture(1);
-        Get<WorkspacePreferences>(fixture.Window, "_workspace").FocusToolsOnRight = dockRight;
+        Get<WorkspacePreferences>(fixture.Window, "_workspace").FocusToolbarEdge = edge;
         Invoke(fixture.Window, "ApplyWorkspaceOptions");
         Invoke(fixture.Window, "TogglePaperOnly"); fixture.Layout();
         var circle = (Button)fixture.Window.FindName("FloatingToolsButton");
@@ -563,12 +566,16 @@ public sealed class PageSpreadInteractionTests(PageSpreadTestApplication applica
             var button = (Button)fixture.Window.FindName(buttonName);
             Invoke(fixture.Window, "PlaceWritingPopup", popup, button);
             Assert.Same(circle, popup.PlacementTarget);
-            Assert.Equal(dockRight ? System.Windows.Controls.Primitives.PlacementMode.Left : System.Windows.Controls.Primitives.PlacementMode.Right,
-                popup.Placement);
+            // Settings open from the toolbar's edge toward the paper.
+            Assert.Equal(inward, popup.Placement);
             Assert.False(popup.IsOpen);
         }
 
         Invoke(fixture.Window, "ToggleFloatingTools"); fixture.Layout();
+        // Secondary actions live behind More until it is opened.
+        Assert.Same(fixture.Window.FindName("FocusMoreButton"), Invoke(fixture.Window, "FeatureActionAnchor", pageActions));
+        Invoke(fixture.Window, "FocusMoreClick", fixture.Window, new RoutedEventArgs()); fixture.Layout();
+        Assert.True(((Button)fixture.Window.FindName("FocusAllToolsButton")).IsVisible);
         Assert.Same(fixture.Window.FindName("FocusAllToolsButton"), Invoke(fixture.Window, "FeatureActionAnchor", pageActions));
         foreach (var (popupName, buttonName) in new[]
         {

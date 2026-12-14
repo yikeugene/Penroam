@@ -208,7 +208,18 @@ public sealed class PdfService(INotebookRepository repository) : IPdfService
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         var picture = imageResources.Get(image.AssetId, assets[image.AssetId].Bytes);
-                        graphics.DrawImage(picture, image.X, image.Y, image.Width, image.Height);
+                        if (image.Rotation == 0 && !PageAppearance.IsCropped(image))
+                        {
+                            graphics.DrawImage(picture, image.X, image.Y, image.Width, image.Height);
+                            continue;
+                        }
+                        // The original asset is drawn whole; the crop is a clip and rotation a transform.
+                        var imageState = graphics.Save();
+                        graphics.MultiplyTransform(ToXMatrix(PageAppearance.ItemRotation(image)));
+                        graphics.IntersectClip(new XRect(image.X, image.Y, image.Width, image.Height));
+                        var whole = PageAppearance.ImageSourceRect(image);
+                        graphics.DrawImage(picture, whole.X, whole.Y, whole.Width, whole.Height);
+                        graphics.Restore(imageState);
                     }
                     NormalizeNewImageStreams(canvasDocument, objectsBeforeImages);
                     foreach (var text in note.Texts) DrawText(graphics, text);
@@ -614,10 +625,13 @@ public sealed class PdfService(INotebookRepository repository) : IPdfService
         };
         var geometry = formatted.BuildGeometry(new Point(text.X + NoteTextLayout.HorizontalInset, text.Y));
         var state = graphics.Save();
+        if (text.Rotation != 0) graphics.MultiplyTransform(ToXMatrix(PageAppearance.ItemRotation(text)));
         graphics.IntersectClip(new XRect(text.X, text.Y, Math.Max(1, text.Width), Math.Max(1, text.Height)));
         graphics.DrawPath(new XSolidBrush(XColor.FromArgb(color.A, color.R, color.G, color.B)), ToPdfPath(geometry));
         graphics.Restore(state);
     }
+
+    private static XMatrix ToXMatrix(Matrix matrix) => new(matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.OffsetX, matrix.OffsetY);
 
     private static void NormalizeNewImageStreams(PdfDocument document, HashSet<PdfObject> existingObjects)
     {
@@ -644,22 +658,27 @@ public sealed class PdfService(INotebookRepository repository) : IPdfService
 
     private static void DrawPaper(XGraphics graphics, NotePage page)
     {
-        graphics.DrawRectangle(XBrushes.White, 0, 0, page.Width, page.Height);
+        var style = Controls.PaperStyle.Of(page);
+        graphics.DrawRectangle(new XSolidBrush(XColor.FromArgb(style.Background.R, style.Background.G, style.Background.B)), 0, 0, page.Width, page.Height);
         var layout = page.PaperLayout ?? new PaperPageLayout { Width = page.Width, Height = page.Height };
         var state = graphics.Save();
         graphics.TranslateTransform(layout.X, layout.Y);
         graphics.IntersectClip(new XRect(0, 0, layout.Width, layout.Height));
-        foreach (var label in Controls.PaperPattern.Labels(page.Template, layout.Width, layout.Height))
+        // Guides are generated for the unrotated paper, then turned with the page.
+        var rotation = Controls.PaperPattern.RotationMatrix(style.Rotation, layout.Width, layout.Height);
+        graphics.MultiplyTransform(new XMatrix(rotation.M11, rotation.M12, rotation.M21, rotation.M22, rotation.OffsetX, rotation.OffsetY));
+        var paper = Controls.PaperPattern.UnrotatedSize(layout.Width, layout.Height, style.Rotation);
+        foreach (var label in Controls.PaperPattern.Labels(page.Template, paper.Width, paper.Height, style))
         {
             var formatted = new FormattedText(label.Text, CultureInfo.GetCultureInfo("en-US"), FlowDirection.LeftToRight,
                 new Typeface("Segoe UI"), label.FontSize, Brushes.Black, 1);
             graphics.DrawPath(new XSolidBrush(XColor.FromArgb(label.Color.R, label.Color.G, label.Color.B)),
                 ToPdfPath(formatted.BuildGeometry(label.Position)));
         }
-        foreach (var line in Controls.PaperPattern.Lines(page.Template, layout.Width, layout.Height))
+        foreach (var line in Controls.PaperPattern.Lines(page.Template, paper.Width, paper.Height, style))
             graphics.DrawLine(new XPen(XColor.FromArgb(line.Color.R, line.Color.G, line.Color.B), line.Thickness),
                 line.Start.X, line.Start.Y, line.End.X, line.End.Y);
-        foreach (var dot in Controls.PaperPattern.Dots(page.Template, layout.Width, layout.Height))
+        foreach (var dot in Controls.PaperPattern.Dots(page.Template, paper.Width, paper.Height, style))
             graphics.DrawEllipse(new XSolidBrush(XColor.FromArgb(dot.Color.R, dot.Color.G, dot.Color.B)),
                 dot.Center.X - dot.Radius, dot.Center.Y - dot.Radius, dot.Radius * 2, dot.Radius * 2);
         graphics.Restore(state);
@@ -671,7 +690,7 @@ public sealed class PdfService(INotebookRepository repository) : IPdfService
         using (var drawing = visual.RenderOpen())
         {
             drawing.PushTransform(new ScaleTransform(width / page.Width, height / page.Height));
-            Controls.PaperPattern.Draw(drawing, page.Template, page.Width, page.Height, page.PaperLayout);
+            Controls.PaperPattern.Draw(drawing, page.Template, page.Width, page.Height, page.PaperLayout, Controls.PaperStyle.Of(page));
             drawing.Pop();
         }
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
